@@ -81,6 +81,8 @@ flowchart LR
     API --> PAGE["Threat Watch page"]
 ```
 
+The page opens as an analyst dashboard: flaws CISA added to its Known Exploited Vulnerabilities catalogue in the last 7 and 30 days, known ransomware use, a 13-week weekly chart, the most-hit vendors and a data-health panel. These figures come from the same download as the latest-flaws list: the Worker reads the newest ~240 KB of the catalogue (about 13 weeks), which costs a few milliseconds of CPU on the free plan. Weeks the file doesn't reach show as "no data", never zero.
+
 If one source fails, the last good data stays on the page with its own timestamp, so you can always see how fresh it is. Radar needs a read-only API token saved as the `RADAR_TOKEN` secret. Without it, the page shows the vulnerability data and says plainly that attack data isn't connected. Radar data is licensed CC BY-NC 4.0 and credited on the page.
 
 ## Keeping it secure
