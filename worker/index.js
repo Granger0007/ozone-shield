@@ -34,7 +34,10 @@ const KEV_URLS = [
 ];
 import { fetchNews } from './news.js';
 
-const KEV_BYTES = 48 * 1024;
+// About 13 weeks of the newest entries (240 KB of text, ~60 KB downloaded
+// compressed). Measured at ~1 ms of CPU to read; see kevStats.
+const KEV_BYTES = 240 * 1024;
+const STATS_WEEKS = 13;
 const KEV_LATEST = 12;
 const RADAR = 'https://api.cloudflare.com/client/v4/radar/attacks/layer7/top';
 const RADAR_RANGE = '7d';
@@ -93,6 +96,62 @@ export function kevObjects(src, max) {
   return out;
 }
 
+/* ---------- dashboard statistics from the same download ----------
+   Rolling windows counted back from the moment of the refresh, using each
+   entry's dateAdded (the day CISA added it to the catalogue). Only three
+   fields are read, with one pattern, so it stays cheap on CPU. */
+const DAY = 864e5;
+// One entry at a time, three simple patterns each: no nested wildcards, so a
+// cut-off last entry can't trigger heavy backtracking.
+const F_VENDOR = /"vendorProject":\s*"((?:[^"\\]|\\.){0,120})"/;
+const F_DATE = /"dateAdded":\s*"(\d{4}-\d{2}-\d{2})"/;
+const F_RANSOM = /"knownRansomwareCampaignUse":\s*"(Known|Unknown)"/;
+const ymd = (t) => new Date(t).toISOString().slice(0, 10);
+
+export function kevStats(src, now) {
+  const t = now || Date.now();
+  const today = Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth(), new Date(t).getUTCDate());
+  const rows = [];
+  const parts = src.split('"cveID"');
+  for (let i = 1; i < parts.length; i++) {
+    const chunk = parts[i];
+    const d = F_DATE.exec(chunk), r = F_RANSOM.exec(chunk);
+    if (!d || !r) continue; // the last, cut-off entry
+    const day = Date.parse(d[1] + 'T00:00:00Z');
+    if (!Number.isFinite(day) || day > today + DAY) continue;
+    const v = F_VENDOR.exec(chunk);
+    rows.push({ vendor: text(v ? v[1].replace(/\\(.)/g, '$1') : '', 60) || 'Unknown', day, ransomware: r[1] === 'Known' });
+  }
+  if (!rows.length) return null;
+  // Age in whole days: 0 = added today (UTC).
+  const age = (r) => Math.round((today - r.day) / DAY);
+  const oldest = Math.max(...rows.map(age));
+  const inDays = (a, b) => rows.filter((r) => age(r) >= a && age(r) < b);
+  const last30 = inDays(0, 30);
+  const vendors = {};
+  last30.forEach((r) => { vendors[r.vendor] = (vendors[r.vendor] || 0) + 1; });
+  const weeks = [];
+  for (let w = STATS_WEEKS - 1; w >= 0; w--) {
+    const covered = oldest >= 7 * w + 6; // the file reached back far enough to count this week fully
+    weeks.push({
+      start: ymd(today - (7 * w + 6) * DAY), end: ymd(today - 7 * w * DAY),
+      count: covered ? inDays(7 * w, 7 * w + 7).length : null,
+    });
+  }
+  return {
+    asOf: ymd(today),
+    added7: inDays(0, 7).length,
+    added30: last30.length,
+    prev30: oldest >= 59 ? inDays(30, 60).length : null,
+    ransomware30: last30.filter((r) => r.ransomware).length,
+    // Plain comparison for ties: localeCompare costs ~10 ms of CPU on a cold start.
+    vendors30: Object.entries(vendors).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).slice(0, 6).map(([name, count]) => ({ name, count })),
+    vendorCount30: Object.keys(vendors).length,
+    weeks,
+    coverDays: oldest + 1,
+  };
+}
+
 export function kevFromText(src) {
   const head = (re) => { const m = src.slice(0, 600).match(re); return m ? m[1] : null; };
   const latest = kevObjects(src, KEV_LATEST).map((v) => ({
@@ -142,6 +201,7 @@ async function fetchKevFrom(url) {
   }
   reader.cancel().catch(() => {});
   const kev = kevFromText(src);
+  kev.stats = kevStats(src);
   if (!kev.latest.length) throw new Error('no entries read');
   return kev;
 }

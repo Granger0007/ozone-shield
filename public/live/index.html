@@ -75,6 +75,51 @@
       </div>
     </section>
 
+    <!-- AT A GLANCE -->
+    <section class="section dash" aria-labelledby="glance-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">At a glance · from the CISA catalogue</p>
+          <h2 id="glance-title">Exploitation, by the numbers.</h2>
+          <p class="section-sub">Flaws that CISA confirmed as exploited in real attacks, counted by the day it added them to its Known Exploited Vulnerabilities catalogue. <span id="glanceAsOf"></span></p>
+        </div>
+        <div class="dash-figures">
+          <div class="dash-hero">
+            <p class="dash-label">Added in the last 30 days</p>
+            <p class="dash-hero-num" id="dHero">–</p>
+            <p class="dash-delta" id="dHeroDelta"></p>
+          </div>
+          <dl class="dash-tiles">
+            <div class="dash-tile"><dt>Added in the last 7 days</dt><dd id="d7">–</dd></div>
+            <div class="dash-tile"><dt>Known ransomware use, last 30 days</dt><dd id="dRansom">–</dd></div>
+            <div class="dash-tile"><dt>Vendors affected, last 30 days</dt><dd id="dVendors">–</dd></div>
+            <div class="dash-tile"><dt>In the catalogue in total</dt><dd id="dTotal">–</dd></div>
+          </dl>
+        </div>
+
+        <div class="dash-charts">
+          <figure class="dash-card">
+            <figcaption>
+              <h3 class="dash-card-title">New exploited flaws per week</h3>
+              <p class="dash-card-sub">Last 13 weeks, newest on the right</p>
+            </figcaption>
+            <div class="chart" id="weekChart" role="group" aria-label="Column chart of new exploited flaws per week, last 13 weeks"></div>
+            <details class="dash-table">
+              <summary>Show as a table</summary>
+              <table><thead><tr><th scope="col">Week</th><th scope="col">Flaws added</th></tr></thead><tbody id="weekTable"></tbody></table>
+            </details>
+          </figure>
+          <figure class="dash-card">
+            <figcaption>
+              <h3 class="dash-card-title">Most-hit vendors</h3>
+              <p class="dash-card-sub">Flaws added in the last 30 days</p>
+            </figcaption>
+            <ol class="vbars" id="vendorBars" aria-label="Vendors with the most newly exploited flaws in the last 30 days"></ol>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <!-- TOP 5 STORIES -->
     <section class="section tw-news" aria-labelledby="news-title">
       <div class="container">
@@ -142,6 +187,14 @@
       </div>
     </section>
 
+    <!-- DATA HEALTH -->
+    <section class="section section-tight" aria-labelledby="health-title">
+      <div class="container">
+        <h2 class="dash-card-title" id="health-title">Data health</h2>
+        <ul class="health" id="health"><li class="tw-empty">Loading…</li></ul>
+      </div>
+    </section>
+
     <section class="section section-tight">
       <div class="container">
         <p class="source tw-sources">Sources: attack data from <a href="https://radar.cloudflare.com/security" target="_blank" rel="noopener">Cloudflare Radar</a>, licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Vulnerabilities from the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA Known Exploited Vulnerabilities catalogue</a>. Our server fetches both every 30 minutes, so your browser never contacts them. Map shapes from Natural Earth.</p>
@@ -200,6 +253,7 @@
   <script src="/js/globe-data.js"></script>
   <script src="/js/countries.js"></script>
   <script src="/js/globe.js"></script>
+  <script src="/js/dashboard.js"></script>
   <script src="/js/live.js"></script>
   <script src="/js/menu.js"></script>
   <script src="/js/site.js"></script>

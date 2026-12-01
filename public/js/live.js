@@ -142,6 +142,7 @@
   }
 
   function show(snap) {
+    if (window.OzoneDash) window.OzoneDash.render(snap);
     news(snap.news, snap.newsAt);
     var hasA = attacks(snap.radar), hasK = kev(snap.kev);
     var parts = [];
