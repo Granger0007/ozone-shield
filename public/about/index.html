@@ -114,7 +114,7 @@
           </ul>
         </div>
         <div class="policy">
-          <p class="policy-meta">Last updated: November 2026 &nbsp;·&nbsp; Run by Bhargav Baranda as a free, non-commercial project.</p>
+          <p class="policy-meta">Last updated: December 2026 &nbsp;·&nbsp; Run by Bhargav Baranda as a free, non-commercial project.</p>
 
           <h3>What this service does</h3>
           <p>OZONE Shield analyses text messages you paste into the tool for scam indicators using the Claude AI API (Anthropic PBC). Analysis is performed automatically with no human reviewing your submitted messages. Results are advisory only. They are not a substitute for professional advice and should not be your only basis for any financial or legal decision.</p>
@@ -125,7 +125,8 @@
           <h3>Data we collect and why</h3>
           <ul>
             <li><strong>Message content you paste:</strong> sent to the Claude AI API (Anthropic PBC) for analysis. OZONE Shield does not store your message content after the result is returned. Anthropic keeps API inputs and outputs for up to 30 days and then deletes them, unless the law requires it to keep them longer or they are flagged for breaking its usage policy.</li>
-            <li><strong>Server logs:</strong> Cloudflare, Inc. (our infrastructure provider) automatically logs IP addresses and request metadata for security and uptime. Governed by <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare's Privacy Policy</a>.</li>
+            <li><strong>Our own logs:</strong> the Worker that checks messages writes one line per check: the verdict, the confidence score, and whether the message looked like an attempt to manipulate the checker. It never logs your message. These logs are kept in Cloudflare Workers Logs for up to 7 days and can also hold request details, such as your IP address.</li>
+            <li><strong>Cloudflare's logs:</strong> Cloudflare, Inc. (our infrastructure provider) automatically logs IP addresses and request metadata for security and uptime. Governed by <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare's Privacy Policy</a>.</li>
             <li><strong>Bot check:</strong> Cloudflare Turnstile checks that a real person is using the page, to stop automated abuse of the service. It runs in your browser and is provided by Cloudflare, Inc.</li>
             <li><strong>Game progress:</strong> Spot the Scam saves your points, level and badges only in your browser's storage on your device. It is never sent to us, and you can reset it in the game at any time.</li>
             <li><strong>No tracking:</strong> We use no analytics cookies, advertising pixels, or third-party tracking scripts.</li>
@@ -133,15 +134,19 @@
 
           <h3>Lawful basis</h3>
           <p>Message content is processed under <strong>legitimate interests</strong> (UK GDPR Article 6(1)(f)) for the purpose of fraud detection and scam prevention. We do not retain your message content after analysis, and the processing directly serves your own safety. These are the core factors a legitimate interests assessment weighs.</p>
+          <p>IP addresses, request details and logs are also processed under <strong>legitimate interests</strong>: keeping the service secure, stopping automated abuse and fixing faults. They are used for nothing else.</p>
 
           <h3>Third-party processors</h3>
           <ul>
             <li><strong>Anthropic PBC:</strong> Claude AI API, for message analysis. Based in the US. Anthropic protects transfers from the UK with adequacy decisions or the UK-approved standard contractual clauses, and its commercial terms do not allow it to train models on content sent through its API. See the <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">Anthropic Privacy Policy</a>.</li>
-            <li><strong>Cloudflare, Inc.:</strong> hosting, edge compute and serverless infrastructure. Based in the US. See the <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare Privacy Policy</a>.</li>
+            <li><strong>Cloudflare, Inc.:</strong> hosting, edge compute and serverless infrastructure. Based in the US. Cloudflare protects transfers from the UK with the EU standard contractual clauses and the UK Addendum, as set out in its <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noopener">data processing addendum</a>. See the <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare Privacy Policy</a>.</li>
           </ul>
 
           <h3>Your rights under UK GDPR</h3>
-          <p>Because OZONE Shield does not store your message content, most data subject rights (access, correction, deletion) apply to Cloudflare's server logs rather than to OZONE Shield directly. You may contact us with any data query and we will reply within one month. You also have the right to complain to the UK Information Commissioner's Office at <a href="https://ico.org.uk" target="_blank" rel="noopener">ico.org.uk</a>.</p>
+          <p>OZONE Shield does not store your message, so there is usually nothing for us to give you, correct or delete. Our own logs delete themselves within 7 days. You can still ask about any personal data we hold, and we will reply within one month.</p>
+
+          <h3>Complaints</h3>
+          <p>If you're unhappy with how OZONE Shield has used your personal data, please tell us at the address below. We will acknowledge your complaint within 30 days, look into it, and tell you what we found and anything we have changed. You also have the right to complain to the UK Information Commissioner's Office at <a href="https://ico.org.uk" target="_blank" rel="noopener">ico.org.uk</a>.</p>
 
           <h3>Accuracy &amp; limitations</h3>
           <p>AI scam detection is probabilistic. OZONE Shield will sometimes flag legitimate messages (false positives) or miss actual scams (false negatives). Always verify suspicious messages through official channels before taking action. We accept no liability for decisions made based solely on OZONE Shield verdicts.</p>
@@ -153,7 +158,7 @@
           <p>We may update this policy as the service evolves. The date at the top of this section shows when it was last revised. Continued use of the service constitutes acceptance of any revised terms.</p>
 
           <h3>Contact</h3>
-          <p>Privacy queries, data disputes, or concerns about an AI verdict:</p>
+          <p>Privacy queries, complaints, or concerns about an AI verdict:</p>
           <p class="contact-line">
             <strong id="contact-email"></strong>
             <span class="contact-note">We aim to reply within one month, as UK GDPR requires.</span>
