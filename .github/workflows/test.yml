@@ -1,0 +1,28 @@
+# Runs every test on each pull request and push to main. The tests stub
+# Turnstile, AI Gateway and the data feeds, so no secrets are needed here.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read-only token: this workflow never writes to the repository.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Actions are pinned to a full commit hash, so a moved tag can't
+      # change the code that runs here. Comments give the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Unit tests
+        run: node --test api/test/*.test.mjs worker/test/*.test.mjs

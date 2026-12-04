@@ -248,6 +248,9 @@ export default {
     }
     if (limit === 'error') {
       // Fail closed: without a working limiter, every request could spend API credit.
+      // Logged, so a failing limiter shows up instead of passing unnoticed
+      // (see docs/findings/2026-11-rate-limiter-failed-open.md).
+      console.log(JSON.stringify({ event: 'ratelimit_error' }));
       return errResponse(503, 'The service is busy. Please try again shortly.', cors);
     }
 
