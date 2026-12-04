@@ -61,6 +61,7 @@ sequenceDiagram
     Worker->>Gateway: Send for analysis, payload logging off
     Gateway->>Claude: Analyse the message
     Claude-->>Worker: Verdict as structured JSON
+    Worker->>Worker: Check the reply and apply the injection guard
     Worker-->>Site: Verdict, reasons and next step
     Site-->>You: Show the result
 ```
@@ -98,13 +99,15 @@ If one source fails, the last good data stays on the page with its own timestamp
 | Request size | 16 KB at most |
 | Content type | Only `application/json` is accepted |
 | Timeout | Calls to the AI are cut off after 25 seconds |
+| Prompt injection | The message is wrapped in tags it can't close, and the prompt treats it as untrusted evidence. Text aimed at AI checkers ("note to AI scanners", "ignore previous instructions") means the verdict can never be SAFE, whatever the model says |
+| AI output | Structured outputs hold the reply to a fixed schema, and the Worker checks it again: allowed verdicts only, confidence clamped, at most three short reasons, nothing else passed on. A refusal or broken reply gives an error, never raw text |
 | API headers | `nosniff`, framing blocked, `no-store` caching and no referrer |
 | Website headers | Set in [`public/_headers`](public/_headers): a strict Content Security Policy with no inline scripts or styles, where Turnstile is the only outside code allowed and the game page allows none. Also HSTS, framing blocked, a Permissions Policy and cross-origin isolation |
 | AI Gateway logs | Message text and verdicts are kept out of the gateway logs |
 | Error messages | Internal details never reach the browser |
 | Reporting a weakness | [`security.txt`](public/.well-known/security.txt), following RFC 9116 |
 
-The tests run with `node --test api/test/*.test.mjs` and `node --test worker/test/threats.test.mjs`.
+The tests run with `node --test api/test/*.test.mjs worker/test/*.test.mjs` and need no keys. A labelled set of 46 messages, including prompt injection attempts, measures the verdicts themselves against the real model: see [`api/eval/README.md`](api/eval/README.md).
 
 ## Your privacy
 
@@ -179,7 +182,8 @@ The first version ran on Netlify until its free credit ran out, which is how it 
 ## What's next
 
 * [ ] Finish the DPIA and publish it here
-* [ ] Make the AI step tougher: defences against prompt injection, checked output and a proper test set
+* [x] Make the AI step tougher: defences against prompt injection, checked output and a proper test set
+* [ ] Publish the test set results, and add cases as police and banks warn about new UK scams
 * [ ] A custom domain
 * [ ] Checking suspicious links as well as text
 * [ ] A browser extension, so you can right-click any message to check it
