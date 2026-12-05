@@ -4,6 +4,7 @@
 
 [![Try it](https://img.shields.io/badge/Try_it-ozone--shield.bbaranda055.workers.dev-00d4ff?style=for-the-badge)](https://ozone-shield.bbaranda055.workers.dev)
 [![Cloudflare Workers](https://img.shields.io/badge/Runs_on-Cloudflare_Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
+[![Tests](https://github.com/Granger0007/ozone-shield/actions/workflows/test.yml/badge.svg)](https://github.com/Granger0007/ozone-shield/actions/workflows/test.yml)
 
 </div>
 
@@ -87,10 +88,12 @@ If one source fails, the last good data stays on the page with its own timestamp
 
 ## Keeping it secure
 
+The reasoning behind these controls is in the [threat model](docs/threat-model.md): what I'm protecting, who might attack it, and what risk is left. The [rate limiter write-up](docs/findings/2026-11-rate-limiter-failed-open.md) covers a control that failed open, how it was found and how it was fixed.
+
 | Control | How it's done |
 |---|---|
 | API key | Stored as an encrypted Cloudflare Worker secret and checked for the right format before use. It never appears in the code or reaches the browser |
-| Allowed origins | Requests are only accepted from the live site |
+| Allowed origins | The API answers only the live site's origin, so other websites' pages can't use it. A script can fake the Origin header, which is why Turnstile is the real gate |
 | Rate limiting | 10 requests a minute per client, using Cloudflare's rate limiter. IPv6 addresses are grouped by /64 so one device can't dodge the limit by switching addresses. If the limiter itself fails, requests are refused rather than let through |
 | Bot protection | Cloudflare Turnstile, checked on the server, and the token has to have been issued for this site |
 | Input cleaning | Null bytes and control characters are removed first |
@@ -157,6 +160,8 @@ ozone-shield/
 │   └── .well-known/security.txt    How to report a weakness
 ├── api/                            The ozone-analyse Worker and its tests
 ├── worker/                         The website Worker, /api/threats and the 30 minute refresh
+├── docs/                           Threat model and security write-ups
+├── .github/workflows/test.yml      Runs every test on each pull request
 ├── wrangler.jsonc                  Website Worker settings
 └── README.md                       This file
 ```
@@ -174,6 +179,8 @@ flowchart LR
     E --> F["Threat Watch<br/>live CISA KEV<br/>and Radar data"]
 ```
 
+**How I work on it.** I wrote the first version myself between March and September 2026: the prompt, the Netlify site and the move to Cloudflare Workers. Since November I've used Claude Code, Anthropic's AI coding tool, as a pair programmer. I decide what to change and why, it drafts the change on a branch, and nothing reaches the live site until I've merged the pull request myself. The commits it wrote carry its name, so the history shows who did what.
+
 The first version ran on Netlify until its free credit ran out, which is how it ended up on Cloudflare Workers. The redesign brought the contrast up to WCAG AA with no axe-core violations, and every figure on the site is checked against its source. The Spot the Scam game keeps your progress only on your own device.
 
 ## What's next
@@ -188,7 +195,7 @@ The first version ran on Netlify until its free credit ran out, which is how it 
 
 ## About me
 
-I'm **Bhargav Baranda**. I hold an MSc in Information Security from Royal Holloway, University of London, and CompTIA Security+. OZONE Shield is a personal project that I built and run on my own, and it's free to use and always will be.
+I'm **Bhargav Baranda**. I hold an MSc in Information Security from Royal Holloway, University of London, CompTIA Security+ and ISC2 Certified in Cybersecurity (CC). OZONE Shield is a personal project that I run on my own, and it's free to use and always will be.
 
 You can find me on [LinkedIn](https://linkedin.com/in/bhargav-baranda) and [YouTube](https://youtube.com/@Granger-Security), and the rest of my security work is in my [information security portfolio](https://github.com/Granger0007/Bhargav-Baranda-Portfolio).
 

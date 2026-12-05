@@ -11,10 +11,11 @@
  * Cloudflare Radar API, and nobody can use this endpoint to hammer them.
  *
  * Sources
- *   CISA Known Exploited Vulnerabilities, from CISA's own GitHub mirror
- *   (github.com/cisagov/kev-data). Newest entries come first in the file, so
- *   only the first 48 KB is read before the download is cut off: parsing the
- *   full 1.8 MB file would use most of the free plan's 10 ms of CPU.
+ *   CISA Known Exploited Vulnerabilities, from CISA's own feed, with its
+ *   official GitHub mirror (github.com/cisagov/kev-data) as a fallback.
+ *   Newest entries come first in the file, so only the first 240 KB (about
+ *   13 weeks) is read before the download is cut off: parsing the full
+ *   1.8 MB file would use most of the free plan's 10 ms of CPU.
  *   Cloudflare Radar layer 7 attack data, CC BY-NC 4.0, attributed on the
  *   page. Needs the RADAR_TOKEN secret (a read-only Radar API token); without
  *   it the snapshot simply has no attack data.
@@ -183,8 +184,8 @@ async function fetchKev() {
 async function fetchKevFrom(url) {
   // No Range header: servers send the file gzip-compressed, and a byte range
   // of a compressed file can't be unpacked ("stream ended prematurely").
-  // Instead read the normal download as a stream, keep the first 48 KB of
-  // text, and hang up. The newest entries are at the start of the file.
+  // Instead read the normal download as a stream, keep the first KEV_BYTES
+  // (240 KB) of text, and hang up. The newest entries are at the start of the file.
   const res = await fetch(url, { headers: { 'User-Agent': 'ozone-shield-threat-watch' } });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const reader = res.body.getReader();
