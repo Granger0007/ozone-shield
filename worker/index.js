@@ -16,12 +16,14 @@
  *   Newest entries come first in the file, so only the first 240 KB (about
  *   13 weeks) is read before the download is cut off: parsing the full
  *   1.8 MB file would use most of the free plan's 10 ms of CPU.
- *   Cloudflare Radar layer 7 attack data, CC BY-NC 4.0, attributed on the
- *   page. Needs the RADAR_TOKEN secret (a read-only Radar API token); without
- *   it the snapshot simply has no attack data.
+ *   Cloudflare Radar, CC BY-NC 4.0, attributed on the page: layer 7 attack
+ *   flows, and the internet outages Cloudflare's team has confirmed in the
+ *   last 7 days. Needs the RADAR_TOKEN secret (a read-only Radar API token);
+ *   without it the snapshot simply has no attack or outage data.
  *
- *   Security news: headlines and links from trusted outlets' RSS feeds,
- *   ranked by corroboration (see news.js).
+ *   Security news: headlines and links from two government agencies (NCSC,
+ *   CISA) and established newsrooms, checked and ranked by corroboration
+ *   (see news.js).
  *
  * Every value from outside is checked against a strict pattern before it is
  * stored, and the page only ever writes it with textContent.
@@ -33,18 +35,20 @@ const KEV_URLS = [
   'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json',
   'https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json',
 ];
-import { fetchNews } from './news.js';
+import { fetchNews, NEWS_SOURCES } from './news.js';
 
 // About 13 weeks of the newest entries (240 KB of text, ~60 KB downloaded
 // compressed). Measured at ~1 ms of CPU to read; see kevStats.
 const KEV_BYTES = 240 * 1024;
 const STATS_WEEKS = 13;
 const KEV_LATEST = 12;
-const RADAR = 'https://api.cloudflare.com/client/v4/radar/attacks/layer7/top';
+const RADAR = 'https://api.cloudflare.com/client/v4/radar';
 const RADAR_RANGE = '7d';
+const OUTAGES_MAX = 20;
 const KEY = 'threats';
 const NEWS_CRON = '15,45 * * * *'; // must match wrangler.jsonc
 const LOCK = 'threats:refreshing';
+const NEWS_ITEMS = 'news:items';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -64,6 +68,13 @@ const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007
 const cc = (v) => (typeof v === 'string' && /^[A-Z]{2}$/.test(v) ? v : null);
 const day = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 const pct = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n * 100) / 100 : null; };
+const isoTime = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?Z$/.test(v) && !isNaN(Date.parse(v)) ? v : null);
+const word = (v) => (typeof v === 'string' && /^[A-Z][A-Z_]{1,39}$/.test(v) ? v : null);
+// Outage notes link to Cloudflare's own posts about them; nothing else is kept.
+const OUTAGE_LINK_HOSTS = ['radar.cloudflare.com', 'blog.cloudflare.com', 'x.com', 'twitter.com', 'bsky.app', 'www.linkedin.com', 'mastodon.social'];
+const outageLink = (v) => {
+  try { const u = new URL(v); return u.protocol === 'https:' && OUTAGE_LINK_HOSTS.includes(u.hostname) ? u.href.slice(0, 300) : null; } catch { return null; }
+};
 
 /* ---------- CISA KEV: read the newest entries from the start of the file ---------- */
 
@@ -207,7 +218,7 @@ async function fetchKevFrom(url) {
   return kev;
 }
 
-/* ---------- Cloudflare Radar: layer 7 attacks, last 7 days ---------- */
+/* ---------- Cloudflare Radar: layer 7 attacks and outages, last 7 days ---------- */
 async function radarGet(path, token) {
   const res = await fetch(`${RADAR}/${path}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) throw new Error(`Radar ${path} HTTP ${res.status}`);
@@ -242,17 +253,45 @@ export function radarFrom(pairs, origins, targets) {
 async function fetchRadar(token) {
   const q = `dateRange=${RADAR_RANGE}&format=json`;
   const [pairs, origins, targets] = await Promise.all([
-    radarGet(`attacks?${q}&limit=12`, token),
-    radarGet(`locations/origin?${q}&limit=8`, token),
-    radarGet(`locations/target?${q}&limit=8`, token),
+    radarGet(`attacks/layer7/top/attacks?${q}&limit=12`, token),
+    radarGet(`attacks/layer7/top/locations/origin?${q}&limit=8`, token),
+    radarGet(`attacks/layer7/top/locations/target?${q}&limit=8`, token),
   ]);
   return radarFrom(pairs, origins, targets);
+}
+
+// Internet outages Cloudflare's Radar team has confirmed: cable cuts, power
+// cuts, government shutdowns, and so on. Ongoing ones have no end date.
+export function outagesFrom(result) {
+  const rows = Array.isArray(result && result.annotations) ? result.annotations : [];
+  return rows.map((a) => {
+    if (!a || typeof a !== 'object') return null;
+    const start = isoTime(a.startDate);
+    const end = a.endDate == null ? null : isoTime(a.endDate);
+    if (!start || (a.endDate != null && !end)) return null;
+    const details = Array.isArray(a.locationsDetails) ? a.locationsDetails : [];
+    const places = (Array.isArray(a.locations) ? a.locations : []).map(cc).filter(Boolean).slice(0, 6)
+      .map((code) => { const d = details.find((x) => x && x.code === code); return { cc: code, name: text(d && d.name, 60) || code }; });
+    if (!places.length) return null;
+    const o = a.outage && typeof a.outage === 'object' ? a.outage : {};
+    const nets = (Array.isArray(a.asnsDetails) ? a.asnsDetails : []).map((d) => d && text(d.name, 60)).filter(Boolean).slice(0, 3);
+    return {
+      start, end, places,
+      cause: word(o.outageCause), type: word(o.outageType),
+      scope: text(a.scope, 120), about: text(a.description, 280), networks: nets,
+      link: outageLink(a.linkedUrl),
+    };
+  }).filter(Boolean).sort((a, b) => (b.start < a.start ? -1 : b.start > a.start ? 1 : 0)).slice(0, OUTAGES_MAX);
+}
+
+async function fetchOutages(token) {
+  return outagesFrom(await radarGet(`annotations/outages?dateRange=${RADAR_RANGE}&limit=${OUTAGES_MAX}&format=json`, token));
 }
 
 /* ---------- refresh: keep the last good data if a source fails ---------- */
 export async function refresh(env) {
   const old = (await env.THREATS.get(KEY, 'json')) || {};
-  const snap = { generated: new Date().toISOString(), kev: old.kev || null, kevAt: old.kevAt || null, radar: old.radar || null, radarAt: old.radarAt || null, news: old.news || null, newsAt: old.newsAt || null, problems: {} };
+  const snap = { generated: new Date().toISOString(), kev: old.kev || null, kevAt: old.kevAt || null, radar: old.radar || null, radarAt: old.radarAt || null, outages: old.outages || null, outagesAt: old.outagesAt || null, news: old.news || null, newsAt: old.newsAt || null, problems: {} };
   // A short reason for any source that failed, so the snapshot explains itself
   // (no secrets: just the host and HTTP status or error name).
   const note = (name) => (e) => {
@@ -261,25 +300,36 @@ export async function refresh(env) {
     console.log('threats refresh ' + name + ':', why);
   };
   const jobs = [fetchKev().then((k) => { snap.kev = k; snap.kevAt = snap.generated; }, note('kev'))];
-  if (env.RADAR_TOKEN) jobs.push(fetchRadar(env.RADAR_TOKEN).then((r) => { snap.radar = r; snap.radarAt = snap.generated; }, note('radar')));
-  else snap.problems.radar = 'not connected (no RADAR_TOKEN)';
+  if (env.RADAR_TOKEN) {
+    jobs.push(fetchRadar(env.RADAR_TOKEN).then((r) => { snap.radar = r; snap.radarAt = snap.generated; }, note('radar')));
+    jobs.push(fetchOutages(env.RADAR_TOKEN).then((o) => { snap.outages = o; snap.outagesAt = snap.generated; }, note('outages')));
+  } else {
+    snap.problems.radar = 'not connected (no RADAR_TOKEN)';
+    snap.problems.outages = 'not connected (no RADAR_TOKEN)';
+  }
   await Promise.all(jobs);
   if (old.problems && old.problems.news) snap.problems.news = old.problems.news;
   await env.THREATS.put(KEY, JSON.stringify(snap));
   return snap;
 }
 
-// News has its own schedule (see wrangler.jsonc), so it gets its own CPU budget.
-export async function refreshNews(env) {
-  const snap = (await env.THREATS.get(KEY, 'json')) || { generated: new Date().toISOString(), problems: {} };
+// News has its own schedule (see wrangler.jsonc), so it gets its own CPU
+// budget. At :15 it reads one half of the sources and at :45 the other,
+// reusing the rest from the last run (kept under NEWS_ITEMS).
+export async function refreshNews(env, now = Date.now()) {
+  const snap = (await env.THREATS.get(KEY, 'json')) || { generated: new Date(now).toISOString(), problems: {} };
   snap.problems = snap.problems || {};
   delete snap.problems.news;
   const kevCves = snap.kev ? snap.kev.latest.map((v) => v.cve) : [];
+  const half = new Date(now).getUTCMinutes() < 30 ? 0 : 1;
+  const group = NEWS_SOURCES.filter((s, i) => i % 2 === half);
   try {
-    const n = await fetchNews(kevCves);
-    snap.news = { top: n.top, sources: n.sources };
-    snap.newsAt = new Date().toISOString();
-    if (n.failed.length) snap.problems.news = n.failed.join('; ').slice(0, 200);
+    const cache = (await env.THREATS.get(NEWS_ITEMS, 'json')) || {};
+    const n = await fetchNews(kevCves, group, cache, now);
+    await env.THREATS.put(NEWS_ITEMS, JSON.stringify(n.cache));
+    snap.news = { top: n.top, feed: n.feed, sources: n.sources };
+    snap.newsAt = new Date(now).toISOString();
+    if (n.failed.length) snap.problems.news = n.failed.join('; ').slice(0, 300);
   } catch (e) {
     snap.problems.news = String(e && e.message || e).slice(0, 200);
     console.log('threats refresh news:', snap.problems.news);
@@ -311,6 +361,6 @@ export default {
     return env.ASSETS.fetch(request);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(event.cron === NEWS_CRON ? refreshNews(env) : refresh(env));
+    ctx.waitUntil(event.cron === NEWS_CRON ? refreshNews(env, event.scheduledTime) : refresh(env));
   },
 };

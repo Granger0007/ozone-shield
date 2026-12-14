@@ -71,21 +71,30 @@ It's built from plain HTML, CSS and JavaScript, with no framework and no build s
 
 ### Threat Watch
 
-The [Threat Watch page](https://ozone-shield.bbaranda055.workers.dev/live/) shows which software flaws are being exploited right now and where web attacks are coming from. Visitors never contact the data sources directly. A scheduled job collects the data and the page reads a saved copy.
+The [Threat Watch page](https://ozone-shield.bbaranda055.workers.dev/live/) is a live security dashboard: what's in the news, which software flaws are being exploited right now, and what's happening to the internet around the world. Visitors never contact the data sources directly. Scheduled jobs collect the data and the page reads a saved copy.
 
 ```mermaid
 flowchart LR
-    CRON["Every 30 minutes"] --> KEV["CISA KEV<br/>newest exploited flaws"]
-    CRON --> RADAR["Cloudflare Radar<br/>attack origins and targets"]
+    C1["Every 30 minutes"] --> KEV["CISA KEV<br/>newest exploited flaws"]
+    C1 --> RADAR["Cloudflare Radar<br/>attacks and outages"]
+    C2[":15 and :45<br/>half the feeds each time"] --> NEWS["NCSC, CISA and<br/>9 newsrooms"]
     KEV --> KV[("Saved snapshot<br/>Workers KV")]
     RADAR --> KV
+    NEWS --> KV
     KV --> API["/api/threats"]
     API --> PAGE["Threat Watch page"]
 ```
 
-The page opens as an analyst dashboard: flaws CISA added to its Known Exploited Vulnerabilities catalogue in the last 7 and 30 days, known ransomware use, a 13-week weekly chart, the most-hit vendors and a data-health panel. These figures come from the same download as the latest-flaws list: the Worker reads the newest ~240 KB of the catalogue (about 13 weeks), which costs a few milliseconds of CPU on the free plan. Weeks the file doesn't reach show as "no data", never zero.
+What's on the page:
 
-If one source fails, the last good data stays on the page with its own timestamp, so you can always see how fresh it is. Radar needs a read-only API token saved as the `RADAR_TOKEN` secret. Without it, the page shows the vulnerability data and says plainly that attack data isn't connected. Radar data is licensed CC BY-NC 4.0 and credited on the page.
+- **The world, right now.** A globe with the countries named in today's security headlines, internet outages Cloudflare's Radar team has confirmed in the last 7 days, and web attack flows. Point at a dot to see what it is, or pick a country from the list to see its stories.
+- **Top 5 and the newsroom.** Headlines from two agencies (the UK's NCSC and the US CISA) and nine newsrooms with their own reporters. Each story is labelled **Official**, **Corroborated** (two or more newsrooms) or **Single source**, and any CVE it names is checked against CISA's exploited list. The top 5 favours official, corroborated and actively exploited stories, and no outlet can take more than two places. The newsroom lists everything from the last three days, with topic filters and search.
+- **Exploitation, by the numbers.** Flaws CISA added to its Known Exploited Vulnerabilities catalogue in the last 7 and 30 days, known ransomware use, a 13-week chart and the most-hit vendors. The Worker reads the newest ~240 KB of the catalogue (about 13 weeks), so weeks the file doesn't reach show as "no data", never zero.
+- **Data health.** When each source last answered, and which news feeds didn't.
+
+The free plan gives a scheduled job 10 ms of CPU, so each feed is read only as far as its newest stories, and each news run reads half the feeds, reusing the other half's stories from the run before (for up to 3 hours). The page reloads itself every 5 minutes while it's open.
+
+If one source fails, the last good data stays on the page with its own timestamp. Radar needs a read-only API token saved as the `RADAR_TOKEN` secret; without it, the page says plainly that attack and outage data isn't connected. Radar data is licensed CC BY-NC 4.0 and credited on the page. Headlines are never rewritten or copied: each one links to the publisher.
 
 ## Keeping it secure
 
@@ -179,7 +188,7 @@ flowchart LR
     B --> C["Moved to<br/>Cloudflare Workers"]
     C --> D["Security hardening<br/>rate limits, input checks,<br/>headers, Turnstile"]
     D --> E["Redesign<br/>WCAG AA contrast,<br/>Spot the Scam game"]
-    E --> F["Threat Watch<br/>live CISA KEV<br/>and Radar data"]
+    E --> F["Threat Watch<br/>checked news, CISA KEV,<br/>outages and attacks"]
 ```
 
 **How I work on it.** I wrote the first version myself between March and September 2026: the prompt, the Netlify site and the move to Cloudflare Workers. Since November I've used Claude Code, Anthropic's AI coding tool, as a pair programmer. I decide what to change and why, it drafts the change on a branch, and nothing reaches the live site until I've merged the pull request myself. The commits it wrote carry its name, so the history shows who did what.

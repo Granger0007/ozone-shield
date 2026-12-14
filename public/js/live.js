@@ -1,20 +1,37 @@
 /* OZONE Shield: Threat Watch. Loads the snapshot our own server keeps
-   (/api/threats, refreshed every 30 minutes from Cloudflare Radar and the
-   CISA catalogue), draws the attack arcs on the globe and fills the lists.
+   (/api/threats, refreshed on a schedule from the NCSC, CISA, security
+   newsrooms and Cloudflare Radar), and builds the dashboard from it: the
+   pulse figures, the globe and its lists, the top 5, the newsroom with its
+   filters, and the CISA list. Reloads itself every 5 minutes while open.
    Every value is written with textContent, never as HTML. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var status = $('twStatus');
   var places = window.OzoneCountries || {};
+  var REFRESH_MS = 5 * 60 * 1000;
   var fmtDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  var fmtShort = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
   var fmtTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London', timeZoneName: 'short' });
+  var names = null;
+  try { names = new Intl.DisplayNames(['en-GB'], { type: 'region' }); } catch (e) { /* older browsers: codes */ }
+  function countryName(cc) { try { return (names && names.of(cc)) || cc; } catch (e) { return cc; } }
+
+  var OUTLETS = {};
+  var TOPIC_LABEL = { ransomware: 'Ransomware', breach: 'Breach', vuln: 'Vulnerability', scam: 'Scams & fraud', state: 'Nation-state', ai: 'AI', law: 'Law & policing', uk: 'UK', exploited: 'Exploited' };
+  var CHECK_LABEL = { official: 'Official', corroborated: 'Corroborated', single: 'Single source' };
+  var CAUSE = { CABLE_CUT: 'Cable cut', POWER_OUTAGE: 'Power cut', GOVERNMENT_DIRECTED: 'Government shutdown', WEATHER: 'Severe weather', TECHNICAL_PROBLEM: 'Technical fault', MAINTENANCE: 'Maintenance', MILITARY_ACTION: 'Military action', CYBERATTACK: 'Cyber attack', FIRE: 'Fire', EARTHQUAKE: 'Earthquake', UNKNOWN: 'Cause not known' };
 
   function el(tag, cls, txt) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
     if (txt != null) n.textContent = txt;
     return n;
+  }
+  function link(text, href, cls) {
+    var a = el('a', cls, text);
+    a.href = href; a.target = '_blank'; a.rel = 'noopener';
+    return a;
   }
   function when(iso) {
     var d = new Date(iso);
@@ -23,6 +40,279 @@
   function flag(code) { // two regional-indicator letters show as a flag on most systems
     return /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(0x1F1E6 + code.charCodeAt(0) - 65, 0x1F1E6 + code.charCodeAt(1) - 65) : '';
   }
+  function safeLink(href) { // only https links
+    try { var u = new URL(href); return u.protocol === 'https:' ? u.href : null; } catch (e) { return null; }
+  }
+  function ago(iso) {
+    var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    if (!(m >= 0)) return '';
+    if (m < 60) return m <= 1 ? 'just now' : m + ' min ago';
+    var h = Math.round(m / 60);
+    if (h < 24) return h === 1 ? '1 hour ago' : h + ' hours ago';
+    var d = Math.round(h / 24);
+    return d === 1 ? 'yesterday' : d + ' days ago';
+  }
+  function outletName(id) { return OUTLETS[id] || id; }
+  function num(n) { return Number(n).toLocaleString('en-GB'); }
+
+  /* ---------- clocks ---------- */
+  var clocks = Array.prototype.slice.call(document.querySelectorAll('.tw-clocks dd[data-tz]')).map(function (dd) {
+    var tz = dd.getAttribute('data-tz');
+    var opts = { hour: '2-digit', minute: '2-digit' };
+    if (tz) opts.timeZone = tz;
+    return { dd: dd, fmt: new Intl.DateTimeFormat('en-GB', opts) };
+  });
+  function tick() { var now = new Date(); clocks.forEach(function (c) { c.dd.textContent = c.fmt.format(now); }); }
+  tick(); setInterval(tick, 30000);
+
+  /* ---------- small pieces shared by the lists ---------- */
+  function checkTag(s) {
+    var t = el('span', 'chk chk-' + s.check, CHECK_LABEL[s.check] || '');
+    if (s.check === 'corroborated' && s.outlets) t.textContent = 'Corroborated · ' + s.outlets.length + ' outlets';
+    return t;
+  }
+  function storyTags(s, withPlaces) {
+    var tags = el('p', 'news-tags');
+    tags.appendChild(checkTag(s));
+    (s.inKev || []).forEach(function (c) { tags.appendChild(el('span', 'tag tag-kev', c + ' · exploited (CISA)')); });
+    if (s.exploited && !(s.inKev || []).length) tags.appendChild(el('span', 'tag tag-exp', 'Exploitation reported'));
+    (s.cves || []).filter(function (c) { return (s.inKev || []).indexOf(c) === -1; }).slice(0, 2).forEach(function (c) { tags.appendChild(el('span', 'tag', c)); });
+    (s.topics || []).filter(function (t) { return t !== 'exploited' && t !== 'uk' && t !== 'vuln'; }).slice(0, 2).forEach(function (t) { tags.appendChild(el('span', 'tag tag-topic', TOPIC_LABEL[t] || t)); });
+    if (withPlaces) (s.places || []).forEach(function (cc) {
+      var b = el('button', 'tag tag-place', flag(cc) + ' ' + countryName(cc));
+      b.type = 'button'; b.setAttribute('aria-label', 'Show ' + countryName(cc) + ' on the globe');
+      b.addEventListener('click', function () { pickPlace(cc, true); });
+      tags.appendChild(b);
+    });
+    return tags;
+  }
+  function alsoAt(s) {
+    if (!s.outlets || s.outlets.length < 2) return null;
+    var also = el('p', 'news-also');
+    also.appendChild(document.createTextNode('Read it at: '));
+    var first = true;
+    s.outlets.forEach(function (o) {
+      var u = safeLink(o.link);
+      if (!u) return;
+      if (!first) also.appendChild(document.createTextNode(' · '));
+      also.appendChild(link(outletName(o.source), u));
+      first = false;
+    });
+    return also;
+  }
+  function headline(s, tagName, cls) {
+    var h = el(tagName, cls);
+    var href = safeLink(s.link);
+    if (href) h.appendChild(link(s.title, href)); else h.textContent = s.title;
+    return h;
+  }
+
+  /* ---------- top 5 ---------- */
+  function topFive(n, at) {
+    var list = $('newsList');
+    list.textContent = '';
+    if (!n || !n.top || !n.top.length) {
+      list.appendChild(el('li', 'tw-empty', 'Stories will appear after the next refresh.'));
+      $('newsMeta').textContent = '';
+      return;
+    }
+    var ok = (n.sources || []).filter(function (s) { return s.ok; }).length;
+    $('newsMeta').textContent = 'Ranked from ' + ok + ' of ' + (n.sources || []).length + ' sources' + (at ? ', last checked ' + when(at) : '') + '. Each headline links to the original.';
+    n.top.forEach(function (s, i) {
+      var li = el('li', 'news-item' + (i === 0 ? ' is-lead' : ''));
+      li.appendChild(el('span', 'news-rank', String(i + 1))).setAttribute('aria-hidden', 'true');
+      var body = el('div', 'news-body');
+      body.appendChild(headline(s, 'h3', 'news-title'));
+      body.appendChild(el('p', 'news-meta', outletName(s.source) + ' · ' + ago(s.date)));
+      body.appendChild(storyTags(s, true));
+      var also = alsoAt(s); if (also) body.appendChild(also);
+      li.appendChild(body);
+      list.appendChild(li);
+    });
+  }
+
+  /* ---------- newsroom ---------- */
+  var feed = [], topic = 'all', query = '';
+  function matches(s) {
+    if (topic === 'official' && s.check !== 'official') return false;
+    if (topic === 'exploited' && !(s.exploited || (s.inKev || []).length)) return false;
+    if (topic !== 'all' && topic !== 'official' && topic !== 'exploited' && (s.topics || []).indexOf(topic) === -1) return false;
+    if (query) {
+      var hay = (s.title + ' ' + outletName(s.source) + ' ' + (s.cves || []).join(' ') + ' ' + (s.places || []).map(countryName).join(' ')).toLowerCase();
+      if (hay.indexOf(query) === -1) return false;
+    }
+    return true;
+  }
+  function room() {
+    var list = $('roomList');
+    list.textContent = '';
+    if (!feed.length) { list.appendChild(el('li', 'tw-empty', 'Stories will appear after the next refresh.')); $('roomCount').textContent = ''; return; }
+    var shown = feed.filter(matches);
+    $('roomCount').textContent = shown.length === feed.length ? feed.length + ' stories' : 'Showing ' + shown.length + ' of ' + feed.length + ' stories';
+    if (!shown.length) { list.appendChild(el('li', 'tw-empty', 'Nothing matches. Try another topic or search.')); return; }
+    shown.forEach(function (s) {
+      var li = el('li', 'room-item');
+      var meta = el('p', 'room-meta');
+      var t = el('time', 'room-time', ago(s.latest || s.date));
+      t.dateTime = s.latest || s.date; t.title = when(s.latest || s.date);
+      meta.appendChild(t);
+      meta.appendChild(el('span', null, outletName(s.source)));
+      li.appendChild(meta);
+      li.appendChild(headline(s, 'h3', 'room-title'));
+      li.appendChild(storyTags(s, true));
+      var also = alsoAt(s); if (also) li.appendChild(also);
+      list.appendChild(li);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#roomChips .chip'), function (b) {
+    b.addEventListener('click', function () {
+      topic = b.getAttribute('data-topic');
+      Array.prototype.forEach.call(document.querySelectorAll('#roomChips .chip'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      room();
+    });
+  });
+  var searchTimer = null;
+  $('roomSearch').addEventListener('input', function (e) {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { query = String(e.target.value || '').trim().toLowerCase().slice(0, 80); room(); }, 120);
+  });
+
+  /* ---------- the world: places, outages, attacks ---------- */
+  var world = {}; // cc -> { stories: [], outages: [] }
+  var outageList = [];
+  function outageWhen(o) {
+    var start = new Date(o.start);
+    if (!o.end) return 'Ongoing, since ' + fmtShort.format(start);
+    var mins = Math.round((Date.parse(o.end) - start) / 60000);
+    var len = mins < 60 ? mins + ' min' : mins < 2880 ? Math.round(mins / 60) + ' h' : Math.round(mins / 1440) + ' days';
+    return fmtShort.format(start) + ', lasted ' + len;
+  }
+  function outageLabel(o) { return CAUSE[o.cause] || (o.cause ? o.cause.charAt(0) + o.cause.slice(1).toLowerCase().replace(/_/g, ' ') : 'Outage'); }
+
+  function buildWorld(snap) {
+    world = {};
+    var seen = {};
+    var stories = (snap.news && snap.news.feed && snap.news.feed.length ? snap.news.feed : (snap.news && snap.news.top) || []);
+    stories.forEach(function (s) {
+      (s.places || []).forEach(function (cc) {
+        if (!places[cc]) return;
+        var w = world[cc] || (world[cc] = { stories: [], outages: [] });
+        if (seen[cc + s.link]) return;
+        seen[cc + s.link] = 1;
+        w.stories.push(s);
+      });
+    });
+    outageList = (snap.outages || []).slice();
+    outageList.forEach(function (o) {
+      (o.places || []).forEach(function (p) {
+        if (!places[p.cc]) return;
+        (world[p.cc] || (world[p.cc] = { stories: [], outages: [] })).outages.push(o);
+      });
+    });
+    var markers = [];
+    Object.keys(world).forEach(function (cc) {
+      var w = world[cc], at = places[cc], nm = countryName(cc);
+      if (w.stories.length) markers.push({ id: 'n:' + cc, kind: 'news', lat: at[0], lon: at[1], weight: w.stories.length, label: nm + ' · ' + w.stories.length + (w.stories.length === 1 ? ' story' : ' stories') });
+      if (w.outages.length) markers.push({ id: 'o:' + cc, kind: 'outage', lat: at[0] + (w.stories.length ? 2.2 : 0), lon: at[1] + (w.stories.length ? 2.2 : 0), weight: 1.5, label: nm + ' · internet outage' + (w.outages.some(function (o) { return !o.end; }) ? ', ongoing' : '') });
+    });
+    if (window.OzoneGlobe) window.OzoneGlobe.setMarkers(markers);
+    var nNews = markers.filter(function (m) { return m.kind === 'news'; }).length;
+    $('lNews').textContent = nNews ? '(' + nNews + ')' : '';
+    $('lOutages').textContent = outageList.length ? '(' + outageList.length + ')' : '';
+  }
+
+  function placeList() {
+    var ul = $('twPlaces');
+    ul.textContent = '';
+    var ccs = Object.keys(world).filter(function (cc) { return world[cc].stories.length; })
+      .sort(function (a, b) { return world[b].stories.length - world[a].stories.length || (countryName(a) < countryName(b) ? -1 : 1); });
+    if (!ccs.length) { ul.appendChild(el('li', 'tw-empty', 'No countries named in the headlines yet.')); return; }
+    ccs.slice(0, 14).forEach(function (cc) {
+      var li = el('li');
+      var b = el('button', 'place-btn');
+      b.type = 'button'; b.setAttribute('aria-controls', 'twPick'); b.setAttribute('data-cc', cc);
+      b.appendChild(el('span', 'tw-flag', flag(cc))).setAttribute('aria-hidden', 'true');
+      b.appendChild(el('span', 'place-name', countryName(cc)));
+      var n = world[cc].stories.length;
+      var count = b.appendChild(el('span', 'place-count place-num', String(n)));
+      count.appendChild(el('span', 'visually-hidden', n === 1 ? ' story' : ' stories'));
+      b.addEventListener('click', function () { pickPlace(cc, true); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+
+  function outagesList(snap) {
+    var ul = $('twOutages');
+    ul.textContent = '';
+    if (!snap.outages) {
+      ul.appendChild(el('li', 'tw-empty', /not connected/.test((snap.problems || {}).outages || '') ? 'Not connected yet.' : 'Not available yet.'));
+      return;
+    }
+    if (!outageList.length) { ul.appendChild(el('li', 'tw-empty', 'No confirmed outages in the last 7 days.')); return; }
+    outageList.slice(0, 8).forEach(function (o) {
+      var li = el('li');
+      var b = el('button', 'place-btn outage-btn' + (o.end ? '' : ' is-ongoing'));
+      b.type = 'button'; b.setAttribute('aria-controls', 'twPick');
+      var cc = o.places[0].cc;
+      b.appendChild(el('span', 'tw-flag', flag(cc))).setAttribute('aria-hidden', 'true');
+      b.appendChild(el('span', 'place-name', o.places.map(function (p) { return p.name; }).join(', ')));
+      b.appendChild(el('span', 'place-count', outageLabel(o) + (o.end ? '' : ' · ongoing')));
+      b.addEventListener('click', function () { pickPlace(cc, true, 'o'); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+
+  var pickedCc = null;
+  function pickPlace(cc, fly, prefer) {
+    var w = world[cc];
+    var card = $('twPick');
+    card.textContent = '';
+    if (!w) { card.appendChild(el('p', 'tw-pick-empty', 'Nothing on the map for that country right now.')); return; }
+    pickedCc = cc;
+    var head = el('p', 'tw-pick-head');
+    head.appendChild(el('span', 'tw-flag', flag(cc))).setAttribute('aria-hidden', 'true');
+    head.appendChild(el('b', null, countryName(cc)));
+    card.appendChild(head);
+    w.outages.forEach(function (o) {
+      var box = el('div', 'tw-pick-outage');
+      box.appendChild(el('p', 'tw-pick-kind', 'Internet outage · ' + outageLabel(o) + (o.type ? ' · ' + o.type.charAt(0) + o.type.slice(1).toLowerCase() : '')));
+      box.appendChild(el('p', null, outageWhen(o)));
+      if (o.about) box.appendChild(el('p', 'tw-pick-about', o.about));
+      if (o.networks && o.networks.length) box.appendChild(el('p', 'tw-pick-about', 'Networks: ' + o.networks.join(', ')));
+      var u = o.link && safeLink(o.link);
+      if (u) { var p = el('p'); p.appendChild(link('Cloudflare Radar note', u)); box.appendChild(p); }
+      card.appendChild(box);
+    });
+    if (w.stories.length) {
+      var ol = el('ul', 'tw-pick-stories');
+      w.stories.slice(0, 5).forEach(function (s) {
+        var li = el('li');
+        li.appendChild(headline(s, 'p', 'tw-pick-title'));
+        var m = el('p', 'tw-pick-meta', outletName(s.source) + ' · ' + ago(s.latest || s.date) + ' · ');
+        m.appendChild(checkTag(s));
+        li.appendChild(m);
+        ol.appendChild(li);
+      });
+      card.appendChild(ol);
+      if (w.stories.length > 5) card.appendChild(el('p', 'tw-pick-more', '+ ' + (w.stories.length - 5) + ' more in the newsroom below'));
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.place-btn[data-cc]'), function (b) { b.classList.toggle('is-picked', b.getAttribute('data-cc') === cc); });
+    if (fly && window.OzoneGlobe) window.OzoneGlobe.select((prefer === 'o' || !w.stories.length ? 'o:' : 'n:') + cc);
+  }
+  if (window.OzoneGlobe) window.OzoneGlobe.onPick(function (id) {
+    pickPlace(id.slice(2), false);
+    var card = $('twPick'), r = card.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tw-layers .layer'), function (b) {
+    b.addEventListener('click', function () {
+      var on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      var next = {}; next[b.getAttribute('data-layer')] = on;
+      if (window.OzoneGlobe) window.OzoneGlobe.setLayers(next);
+    });
+  });
 
   function bars(list, rows) {
     list.textContent = '';
@@ -41,10 +331,11 @@
       list.appendChild(li);
     });
   }
-
   function attacks(radar) {
     if (!radar || !radar.pairs || !radar.pairs.length) {
       bars($('twOrigins'), null); bars($('twTargets'), null);
+      if (window.OzoneGlobe) window.OzoneGlobe.setArcs([]);
+      $('lAttacks').textContent = '';
       return false;
     }
     bars($('twOrigins'), radar.origins);
@@ -55,9 +346,11 @@
       return a && b && p.from !== p.to ? { from: a, to: b, weight: p.pct / max } : null;
     }).filter(Boolean);
     if (window.OzoneGlobe) window.OzoneGlobe.setArcs(arcs);
+    $('lAttacks').textContent = '(' + arcs.length + ')';
     return true;
   }
 
+  /* ---------- CISA list ---------- */
   function kev(k) {
     var list = $('kevList');
     list.textContent = '';
@@ -66,10 +359,7 @@
     k.latest.forEach(function (v) {
       var li = el('li', 'kev-item' + (v.ransomware ? ' is-ransom' : ''));
       var top = el('p', 'kev-top');
-      var a = el('a', 'kev-cve', v.cve);
-      a.href = 'https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(v.cve);
-      a.target = '_blank'; a.rel = 'noopener';
-      top.appendChild(a);
+      top.appendChild(link(v.cve, 'https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(v.cve), 'kev-cve'));
       var d = new Date(v.added + 'T00:00:00Z');
       top.appendChild(el('span', 'kev-date', 'Added ' + (isNaN(d) ? v.added : fmtDay.format(d))));
       li.appendChild(top);
@@ -81,79 +371,61 @@
     return true;
   }
 
-  var OUTLETS = { ncsc: 'NCSC', bleeping: 'BleepingComputer', record: 'The Record', thn: 'The Hacker News', secweek: 'SecurityWeek', krebs: 'Krebs on Security' };
-  function ago(iso) {
-    var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
-    if (!(m >= 0)) return '';
-    if (m < 60) return m <= 1 ? 'just now' : m + ' minutes ago';
-    var h = Math.round(m / 60);
-    if (h < 24) return h === 1 ? '1 hour ago' : h + ' hours ago';
-    var d = Math.round(h / 24);
-    return d === 1 ? 'yesterday' : d + ' days ago';
-  }
-  function safeLink(href) { // only https links to the outlets we read
-    try { var u = new URL(href); return u.protocol === 'https:' ? u.href : null; } catch (e) { return null; }
-  }
-  function news(n, at) {
-    var list = $('newsList');
-    list.textContent = '';
-    if (!n || !n.top || !n.top.length) {
-      list.appendChild(el('li', 'tw-empty', 'Stories will appear after the next refresh.'));
-      $('newsMeta').textContent = '';
-      return false;
-    }
-    var ok = (n.sources || []).filter(function (s) { return s.ok; }).map(function (s) { return s.name; });
-    $('newsMeta').textContent = 'Ranked from ' + ok.length + ' trusted sources' + (at ? ', last checked ' + when(at) : '') + '. Each headline links to the original.';
-    n.top.forEach(function (s, i) {
-      var li = el('li', 'news-item' + (i === 0 ? ' is-lead' : ''));
-      li.appendChild(el('span', 'news-rank', String(i + 1))).setAttribute('aria-hidden', 'true');
-      var body = el('div', 'news-body');
-      var h = el('h3', 'news-title');
-      var href = safeLink(s.link);
-      if (href) { var a = el('a', null, s.title); a.href = href; a.target = '_blank'; a.rel = 'noopener'; h.appendChild(a); }
-      else h.textContent = s.title;
-      body.appendChild(h);
-      var meta = el('p', 'news-meta');
-      meta.appendChild(el('span', null, (OUTLETS[s.source] || s.source) + ' · ' + ago(s.date)));
-      body.appendChild(meta);
-      var tags = el('p', 'news-tags');
-      if (s.outlets && s.outlets.length > 1) tags.appendChild(el('span', 'tag tag-corr', 'Reported by ' + s.outlets.length + ' outlets'));
-      if (s.official) tags.appendChild(el('span', 'tag tag-off', 'Official: NCSC'));
-      (s.inKev || []).forEach(function (c) { tags.appendChild(el('span', 'tag tag-kev', c + ' · actively exploited (CISA)')); });
-      if (s.exploited && !(s.inKev || []).length) tags.appendChild(el('span', 'tag tag-exp', 'Exploitation reported'));
-      (s.cves || []).filter(function (c) { return (s.inKev || []).indexOf(c) === -1; }).slice(0, 2).forEach(function (c) { tags.appendChild(el('span', 'tag', c)); });
-      if (tags.childNodes.length) body.appendChild(tags);
-      if (s.outlets && s.outlets.length > 1) {
-        var also = el('p', 'news-also');
-        also.appendChild(document.createTextNode('Read it at: '));
-        s.outlets.forEach(function (o, k) {
-          var u = safeLink(o.link);
-          if (!u) return;
-          if (k) also.appendChild(document.createTextNode(' · '));
-          var a2 = el('a', null, OUTLETS[o.source] || o.source); a2.href = u; a2.target = '_blank'; a2.rel = 'noopener';
-          also.appendChild(a2);
-        });
-        body.appendChild(also);
-      }
-      li.appendChild(body);
-      list.appendChild(li);
-    });
-    return true;
+  /* ---------- pulse figures ---------- */
+  function pulse(snap) {
+    var f = (snap.news && snap.news.feed) || [];
+    var now = Date.now();
+    var in24 = f.filter(function (s) { return now - Date.parse(s.latest || s.date) <= 24 * 3600e3; }).length;
+    $('pStories').textContent = snap.news ? num(in24) : '–';
+    $('pOfficial').textContent = snap.news ? num(f.filter(function (s) { return s.check === 'official'; }).length) : '–';
+    $('pExploited').textContent = snap.news ? num(f.filter(function (s) { return s.exploited || (s.inKev || []).length; }).length) : '–';
+    $('pKev').textContent = snap.kev && snap.kev.stats ? num(snap.kev.stats.added7) : '–';
+    $('pOutages').textContent = snap.outages ? num(snap.outages.length) : '–';
+    var src = (snap.news && snap.news.sources) || [];
+    $('pSources').textContent = src.length ? src.filter(function (s) { return s.ok; }).length + ' of ' + src.length : '–';
   }
 
+  function sourcesList(snap) {
+    var ul = $('twSources');
+    ul.textContent = '';
+    var src = (snap.news && snap.news.sources) || [];
+    if (!src.length) { ul.appendChild(el('li', 'tw-empty', 'Not available yet')); return; }
+    src.forEach(function (s) {
+      var li = el('li', s.ok ? 'is-ok' : 'is-down');
+      li.appendChild(el('span', 'h-icon')).setAttribute('aria-hidden', 'true');
+      li.appendChild(el('b', null, s.name + (s.official ? ' (official)' : '')));
+      li.appendChild(el('span', null, s.ok ? 'Answered' : 'Not answering, using its last stories for up to 3 hours'));
+      ul.appendChild(li);
+    });
+  }
+
+  /* ---------- putting it together ---------- */
   function show(snap) {
+    OUTLETS = {};
+    ((snap.news && snap.news.sources) || []).forEach(function (s) { OUTLETS[s.id] = s.name; });
     if (window.OzoneDash) window.OzoneDash.render(snap);
-    news(snap.news, snap.newsAt);
+    pulse(snap);
+    feed = (snap.news && snap.news.feed) || (snap.news && snap.news.top) || [];
+    topFive(snap.news, snap.newsAt);
+    room();
+    buildWorld(snap);
+    placeList();
+    outagesList(snap);
     var hasA = attacks(snap.radar), hasK = kev(snap.kev);
+    sourcesList(snap);
+    if (pickedCc && world[pickedCc]) pickPlace(pickedCc, false);
     var parts = [];
     if (snap.generated) parts.push('Updated ' + when(snap.generated));
-    if (!hasA) parts.push('attack data not connected yet');
+    if (!hasA && !snap.outages) parts.push('attack and outage data not connected yet');
     if (!hasK) parts.push('vulnerability data unavailable');
     status.textContent = parts.join(' · ');
     status.classList.add('is-ready');
   }
 
+  var lastLoad = 0, loading = false;
   function load(tries) {
+    if (loading) return;
+    loading = true;
     var ctl = 'AbortController' in window ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 10000);
     fetch('/api/threats', { headers: { Accept: 'application/json' }, signal: ctl ? ctl.signal : undefined })
@@ -161,18 +433,32 @@
         clearTimeout(timer);
         if (res.status === 503 && tries < 2) {
           status.textContent = 'Fetching the first data. This takes a few seconds…';
-          setTimeout(function () { load(tries + 1); }, 15000);
+          setTimeout(function () { loading = false; load(tries + 1); }, 15000);
           return null;
         }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
-      .then(function (snap) { if (snap) show(snap); })
+      .then(function (snap) { loading = false; if (snap) { lastLoad = Date.now(); show(snap); } })
       .catch(function () {
         clearTimeout(timer);
+        loading = false;
+        if (lastLoad) { status.textContent = "Couldn't refresh just now. Showing the data from " + fmtTime.format(new Date(lastLoad)) + '.'; return; }
         status.textContent = "Couldn't load the latest data. Try again in a few minutes.";
-        bars($('twOrigins'), null); bars($('twTargets'), null); kev(null); news(null);
+        bars($('twOrigins'), null); bars($('twTargets'), null); kev(null); topFive(null); feed = []; room();
       });
   }
   load(0);
+
+  // Keep it current while the page is open, without polling a hidden tab.
+  setInterval(function () { if (document.visibilityState === 'visible') load(0); }, REFRESH_MS);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && Date.now() - lastLoad > REFRESH_MS) load(0);
+  });
+  var btn = $('twRefresh');
+  btn.addEventListener('click', function () {
+    if (Date.now() - lastLoad < 20000) { status.textContent = 'Already up to date. The server checks its sources every 30 minutes.'; return; }
+    status.textContent = 'Refreshing…';
+    load(0);
+  });
 })();

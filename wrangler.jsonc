@@ -23,16 +23,18 @@
   ],
 
   // Two schedules, so each job gets its own CPU budget:
-  //   on the hour and half hour: vulnerabilities and attack data
-  //   at :15 and :45: security news (must match NEWS_CRON in worker/index.js)
-  // 96 KV writes a day, well inside the free plan's 1,000.
+  //   on the hour and half hour: vulnerabilities, attack and outage data
+  //   at :15 and :45: security news, half the feeds each time
+  //   (must match NEWS_CRON in worker/index.js)
+  // 144 KV writes a day, well inside the free plan's 1,000.
   "triggers": {
     "crons": ["*/30 * * * *", "15,45 * * * *"]
   },
 
   // Secret (set in the dashboard or with `wrangler secret put`, never here):
-  //   RADAR_TOKEN  Cloudflare API token with read-only Radar access.
-  //                Optional: without it, the page shows no attack data.
+  //   RADAR_TOKEN  Cloudflare API token with read-only Radar access
+  //                (Custom Token, Account > Radar > Read). Optional:
+  //                without it, the page shows no attack or outage data.
 
   "observability": {
     "enabled": true
