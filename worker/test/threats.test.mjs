@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import worker, { kevObjects, kevFromText, radarFrom, refresh } from '../index.js';
+import worker, { kevObjects, kevFromText, radarFrom, outagesFrom, refresh } from '../index.js';
 
 // The first 48 KB of the real CISA KEV file (catalogue 2026.11.20), cut mid-entry.
 const head = readFileSync(new URL('./kev-head.json', import.meta.url), 'utf8');
@@ -131,5 +131,49 @@ test('reads a compressed download as a stream, and keeps what arrived before a b
     assert.equal(snap.kev.latest.length, 12);
     assert.equal(snap.problems.kev, undefined);
     assert.equal(sent[0].Range, undefined); // no byte range: it breaks compressed replies
+  } finally { globalThis.fetch = real; }
+});
+
+test('keeps only valid Radar outage notes, newest first', () => {
+  const o = outagesFrom({ annotations: [
+    { startDate: '2026-12-10T08:00:00Z', endDate: '2026-12-10T12:30:00Z', locations: ['PK'], locationsDetails: [{ code: 'PK', name: 'Pakistan' }],
+      outage: { outageCause: 'CABLE_CUT', outageType: 'NATIONWIDE' }, scope: 'Multiple networks', description: 'Submarine cable damage', linkedUrl: 'https://x.com/CloudflareRadar/status/1', asnsDetails: [{ asn: 17557, name: 'PKTELECOM-AS-PK' }] },
+    { startDate: '2026-12-12T20:00:00Z', endDate: null, locations: ['IQ'], locationsDetails: [{ code: 'IQ', name: 'Iraq' }],
+      outage: { outageCause: 'GOVERNMENT_DIRECTED', outageType: 'NATIONWIDE' }, description: 'Exam-related shutdown', linkedUrl: 'javascript:alert(1)' },
+    { startDate: 'yesterday', locations: ['US'] },
+    { startDate: '2026-12-11T00:00:00Z', locations: ['<b>'] },
+    { startDate: '2026-12-11T00:00:00Z', locations: ['FR'], outage: { outageCause: '<script>' }, linkedUrl: 'https://evil.example/x' },
+  ] });
+  assert.equal(o.length, 3);
+  assert.deepEqual(o.map((x) => x.places[0].cc), ['IQ', 'FR', 'PK']);
+  assert.equal(o[0].end, null); // still going
+  assert.equal(o[0].link, null); // not an https link
+  assert.equal(o[1].cause, null);
+  assert.equal(o[1].link, null); // not one of Cloudflare's own channels
+  assert.equal(o[2].cause, 'CABLE_CUT');
+  assert.equal(o[2].places[0].name, 'Pakistan');
+  assert.deepEqual(o[2].networks, ['PKTELECOM-AS-PK']);
+  assert.equal(o[2].link, 'https://x.com/CloudflareRadar/status/1');
+  assert.deepEqual(outagesFrom(null), []);
+});
+
+test('with a Radar token, attacks and outages are fetched separately, so one failing keeps the other', async () => {
+  const env = { THREATS: memKV(), RADAR_TOKEN: 'secret-token' };
+  const real = globalThis.fetch; const auth = [];
+  globalThis.fetch = async (url, init) => {
+    const u = new URL(url);
+    if (u.hostname !== 'api.cloudflare.com') return new Response(head, { status: 200 });
+    auth.push(init.headers.Authorization);
+    if (u.pathname.includes('/attacks/')) return new Response('nope', { status: 403 });
+    return Response.json({ success: true, result: { annotations: [{ startDate: '2026-12-12T20:00:00Z', endDate: null, locations: ['IQ'], locationsDetails: [{ code: 'IQ', name: 'Iraq' }] }] } });
+  };
+  try {
+    const snap = await refresh(env);
+    assert.equal(snap.outages.length, 1);
+    assert.ok(snap.outagesAt);
+    assert.equal(snap.radar, null);
+    assert.match(snap.problems.radar, /HTTP 403/);
+    assert.ok(!JSON.stringify(snap).includes('secret-token')); // the token never lands in the snapshot
+    assert.ok(auth.every((a) => a === 'Bearer secret-token'));
   } finally { globalThis.fetch = real; }
 });

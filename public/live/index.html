@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Threat Watch: live cyber attacks and exploited flaws — OZONE Shield</title>
-  <meta name="description" content="Live, real data: where attacks on websites are coming from this week, and the software flaws criminals are exploiting right now. Refreshed every 30 minutes.">
+  <title>Threat Watch: cyber security news, exploited flaws and outages, live — OZONE Shield</title>
+  <meta name="description" content="A live cyber security dashboard: checked headlines from the NCSC, CISA and nine newsrooms, the flaws criminals are exploiting, and internet outages and attacks around the world. Refreshed every 30 minutes.">
   <link rel="canonical" href="https://ozone-shield.bbaranda055.workers.dev/live/">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -14,8 +14,8 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://ozone-shield.bbaranda055.workers.dev/live/">
   <meta property="og:site_name" content="OZONE Shield">
-  <meta property="og:title" content="Threat Watch: live cyber attacks and exploited flaws — OZONE Shield">
-  <meta property="og:description" content="Live, real data: where attacks on websites are coming from this week, and the software flaws criminals are exploiting right now. Refreshed every 30 minutes.">
+  <meta property="og:title" content="Threat Watch: cyber security news, exploited flaws and outages, live — OZONE Shield">
+  <meta property="og:description" content="A live cyber security dashboard: checked headlines from the NCSC, CISA and nine newsrooms, the flaws criminals are exploiting, and internet outages and attacks around the world. Refreshed every 30 minutes.">
   <meta property="og:image" content="https://ozone-shield.bbaranda055.workers.dev/og-image.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -66,12 +66,131 @@
   </header>
 
   <main id="main">
-    <section class="page-hero live-hero" aria-labelledby="page-title">
+    <section class="page-hero live-hero tw-hero" aria-labelledby="page-title">
       <div class="container">
-        <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Threat Watch</p>
-        <h1 id="page-title">The internet,<br>under attack.</h1>
-        <p class="lead">Real data, not a screensaver. The security stories that matter today, the software flaws criminals are exploiting right now, and where attacks on websites are coming from.</p>
-        <p class="tw-status" id="twStatus" role="status">Loading the latest data…</p>
+        <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Threat Watch · live</p>
+        <h1 id="page-title">Cyber security,<br>right now.</h1>
+        <p class="lead">One page for what's happening: checked headlines from the UK's NCSC, the US CISA and nine security newsrooms, the flaws criminals are exploiting, internet outages and web attacks around the world.</p>
+        <div class="tw-statusbar">
+          <p class="tw-status" id="twStatus" role="status">Loading the latest data…</p>
+          <button type="button" class="tw-refresh" id="twRefresh" aria-describedby="twAuto">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+            Refresh
+          </button>
+          <span class="tw-auto" id="twAuto">Updates itself every 5 minutes while open</span>
+        </div>
+        <dl class="tw-clocks" aria-label="World clocks">
+          <div><dt>London</dt><dd><span id="londonTime">--:--</span> <span class="live-sun" id="londonSun"></span></dd></div>
+          <div><dt>UTC</dt><dd data-tz="UTC">--:--</dd></div>
+          <div><dt>New York</dt><dd data-tz="America/New_York">--:--</dd></div>
+          <div><dt>Singapore</dt><dd data-tz="Asia/Singapore">--:--</dd></div>
+          <div><dt>Your time</dt><dd data-tz="">--:--</dd></div>
+        </dl>
+        <dl class="tw-pulse" id="twPulse" aria-label="Today at a glance">
+          <div><dt>Stories, last 24 hours</dt><dd id="pStories">–</dd></div>
+          <div><dt>Official notices, 3 days</dt><dd id="pOfficial">–</dd></div>
+          <div><dt>Exploitation reported</dt><dd id="pExploited">–</dd></div>
+          <div><dt>Added to CISA's list, 7 days</dt><dd id="pKev">–</dd></div>
+          <div><dt>Internet outages, 7 days</dt><dd id="pOutages">–</dd></div>
+          <div><dt>Sources answering</dt><dd id="pSources">–</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- THE WORLD -->
+    <section class="section tw-world" aria-labelledby="world-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Around the world</p>
+          <h2 id="world-title">The world, right now.</h2>
+          <p class="section-sub">Teal dots are countries named in today's security headlines, bigger for more stories. Amber diamonds are internet outages. Red lines are web attacks, from where they came to where they landed. Point at a dot, or tap it, to see what's happening there.</p>
+        </div>
+        <div class="tw-world-grid">
+          <div class="globe-wrap tw-globe">
+            <canvas id="globe" tabindex="0" role="img" aria-label="Globe showing day and night now, and the countries in today's security news. The same details are in the list beside it."></canvas>
+            <div class="tw-layers" role="group" aria-label="Show on the globe">
+              <button type="button" class="layer layer-news" data-layer="news" aria-pressed="true"><i aria-hidden="true"></i>News <span id="lNews"></span></button>
+              <button type="button" class="layer layer-outages" data-layer="outages" aria-pressed="true"><i aria-hidden="true"></i>Outages <span id="lOutages"></span></button>
+              <button type="button" class="layer layer-attacks" data-layer="attacks" aria-pressed="true"><i aria-hidden="true"></i>Attacks <span id="lAttacks"></span></button>
+            </div>
+            <p class="tw-hint">Drag to turn the globe. Arrow keys work too.</p>
+          </div>
+          <div class="tw-side">
+            <div class="tw-pick" id="twPick" aria-live="polite">
+              <p class="tw-pick-empty">Choose a country below, or tap a dot on the globe, to see what's happening there.</p>
+            </div>
+            <h3 class="tw-list-head">Places in the news</h3>
+            <ul class="tw-places" id="twPlaces"><li class="tw-empty">Loading…</li></ul>
+            <h3 class="tw-list-head">Internet outages, last 7 days</h3>
+            <ul class="tw-places tw-outages" id="twOutages"><li class="tw-empty">Loading…</li></ul>
+            <details class="tw-note tw-attackbox">
+              <summary>Web attacks, last 7 days (Cloudflare Radar)</summary>
+              <div class="tw-lists">
+                <div>
+                  <h4 class="tw-list-head">Top sources</h4>
+                  <ol class="tw-bars" id="twOrigins"><li class="tw-empty">Not available yet</li></ol>
+                </div>
+                <div>
+                  <h4 class="tw-list-head">Most targeted</h4>
+                  <ol class="tw-bars tw-bars-target" id="twTargets"><li class="tw-empty">Not available yet</li></ol>
+                </div>
+              </div>
+              <p>A source country is where the attacking device's internet address is registered, not where the criminal sits. Attackers often borrow hacked computers or rented servers in other countries. The figures are each country's share of all layer 7 attacks (malicious requests to websites) that Cloudflare blocked.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOP 5 STORIES -->
+    <section class="section tw-news" aria-labelledby="news-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">For analysts · checked every 30 minutes</p>
+          <h2 id="news-title">Today's top 5 security stories.</h2>
+          <p class="section-sub" id="newsMeta">Loading…</p>
+        </div>
+        <ol class="news-list" id="newsList"><li class="tw-empty">Loading…</li></ol>
+      </div>
+    </section>
+
+    <!-- NEWSROOM -->
+    <section class="section tw-room" aria-labelledby="room-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Newsroom</p>
+          <h2 id="room-title">Everything else, as it happens.</h2>
+          <p class="section-sub">Every story from the last three days, newest first. Filter by topic or search the headlines.</p>
+        </div>
+        <div class="room-tools">
+          <div class="room-chips" role="group" aria-label="Filter by topic" id="roomChips">
+            <button type="button" class="chip" data-topic="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-topic="uk" aria-pressed="false">UK</button>
+            <button type="button" class="chip" data-topic="official" aria-pressed="false">Official</button>
+            <button type="button" class="chip" data-topic="exploited" aria-pressed="false">Exploited</button>
+            <button type="button" class="chip" data-topic="ransomware" aria-pressed="false">Ransomware</button>
+            <button type="button" class="chip" data-topic="breach" aria-pressed="false">Breaches</button>
+            <button type="button" class="chip" data-topic="vuln" aria-pressed="false">Vulnerabilities</button>
+            <button type="button" class="chip" data-topic="scam" aria-pressed="false">Scams &amp; fraud</button>
+            <button type="button" class="chip" data-topic="state" aria-pressed="false">Nation-state</button>
+            <button type="button" class="chip" data-topic="ai" aria-pressed="false">AI</button>
+            <button type="button" class="chip" data-topic="law" aria-pressed="false">Law &amp; policing</button>
+          </div>
+          <label class="room-search">
+            <span class="visually-hidden">Search the headlines</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="roomSearch" placeholder="Search headlines, e.g. Microsoft, NHS, CVE" autocomplete="off" spellcheck="false" maxlength="80">
+          </label>
+        </div>
+        <p class="room-count" id="roomCount" role="status"></p>
+        <ol class="room-list" id="roomList"><li class="tw-empty">Loading…</li></ol>
+        <details class="tw-note news-method">
+          <summary>How are stories checked and chosen?</summary>
+          <p>We read the latest headlines from two government agencies, the UK's National Cyber Security Centre (NCSC) and the US Cybersecurity and Infrastructure Security Agency (CISA), and nine newsrooms with their own reporters: The Record, SecurityWeek, Krebs on Security, The Register, Infosecurity Magazine, Dark Reading, CyberScoop, Help Net Security and The Hacker News.</p>
+          <p>Every story gets one of three labels you can check yourself. <b>Official</b>: the NCSC or CISA published it. <b>Corroborated</b>: two or more newsrooms reported it independently. <b>Single source</b>: one outlet so far, so treat it with care. A red tag means a flaw it names is in CISA's list of vulnerabilities confirmed as exploited in real attacks.</p>
+          <p>The top 5 favours stories that are official, corroborated, about flaws being exploited, or about ransomware and breaches, and newer stories over older ones. No outlet can take more than two of the five places. Places on the globe come from country names in the headline itself.</p>
+          <p>We never rewrite a headline or copy an article: each story is the publisher's own headline, with links to every outlet that reported it. Always read the original.</p>
+        </details>
       </div>
     </section>
 
@@ -120,55 +239,6 @@
       </div>
     </section>
 
-    <!-- TOP 5 STORIES -->
-    <section class="section tw-news" aria-labelledby="news-title">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">For analysts · updated every 30 minutes</p>
-          <h2 id="news-title">Today's top 5 security stories.</h2>
-          <p class="section-sub" id="newsMeta">Loading…</p>
-        </div>
-        <ol class="news-list" id="newsList"><li class="tw-empty">Loading…</li></ol>
-        <details class="tw-note news-method">
-          <summary>How are these chosen?</summary>
-          <p>We read the latest headlines from the UK's National Cyber Security Centre and five security newsrooms: BleepingComputer, The Record, The Hacker News, SecurityWeek and Krebs on Security. Stories reported by several outlets rank higher, as do official NCSC notices, stories naming a flaw in CISA's list of actively exploited vulnerabilities, and stories about live exploitation, ransomware or breaches. Newer stories rank above older ones.</p>
-          <p>We never rewrite a headline or copy an article: each story is the publisher's own headline, with links to every outlet that reported it. “Reported by 3 outlets” means three newsrooms reported it independently, not that we checked the facts ourselves. Always read the original.</p>
-        </details>
-      </div>
-    </section>
-
-    <!-- ATTACKS -->
-    <section class="section tw-attacks" aria-labelledby="attacks-title">
-      <div class="container tw-grid">
-        <div class="globe-wrap tw-globe">
-          <canvas id="globe" tabindex="0" role="img" aria-label="Globe showing day and night now, with lines from the countries attacks came from to the countries they targeted"></canvas>
-          <dl class="live-stats tw-clock">
-            <div><dt>London</dt><dd><span id="londonTime">--:--</span> <span class="live-sun" id="londonSun"></span></dd></div>
-            <div><dt>Your time</dt><dd id="yourTime">--:--</dd></div>
-          </dl>
-        </div>
-        <div class="tw-side">
-          <p class="eyebrow">Web attacks · last 7 days</p>
-          <h2 id="attacks-title">Where attacks come from, and where they land.</h2>
-          <p class="section-sub">Each line joins the country an attack came from to the country it hit, for the biggest flows Cloudflare blocked. Thicker means more.</p>
-          <div class="tw-lists">
-            <div>
-              <h3 class="tw-list-head">Top sources</h3>
-              <ol class="tw-bars" id="twOrigins"><li class="tw-empty">Not available yet</li></ol>
-            </div>
-            <div>
-              <h3 class="tw-list-head">Most targeted</h3>
-              <ol class="tw-bars tw-bars-target" id="twTargets"><li class="tw-empty">Not available yet</li></ol>
-            </div>
-          </div>
-          <details class="tw-note">
-            <summary>What does “source” mean?</summary>
-            <p>A source country is where the attacking device's internet address is registered, not where the criminal sits. Attackers often borrow hacked computers or rented servers in other countries. The figures are each country's share of all layer 7 attacks (malicious requests to websites) that Cloudflare blocked.</p>
-          </details>
-        </div>
-      </div>
-    </section>
-
     <!-- EXPLOITED NOW -->
     <section class="section tw-kev" aria-labelledby="kev-title">
       <div class="container">
@@ -192,12 +262,16 @@
       <div class="container">
         <h2 class="dash-card-title" id="health-title">Data health</h2>
         <ul class="health" id="health"><li class="tw-empty">Loading…</li></ul>
+        <details class="tw-note">
+          <summary>Which news sources answered?</summary>
+          <ul class="tw-srcs" id="twSources"><li class="tw-empty">Loading…</li></ul>
+        </details>
       </div>
     </section>
 
     <section class="section section-tight">
       <div class="container">
-        <p class="source tw-sources">Sources: attack data from <a href="https://radar.cloudflare.com/security" target="_blank" rel="noopener">Cloudflare Radar</a>, licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Vulnerabilities from the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA Known Exploited Vulnerabilities catalogue</a>. Our server fetches both every 30 minutes, so your browser never contacts them. Map shapes from Natural Earth.</p>
+        <p class="source tw-sources">Sources: headlines and links from the <a href="https://www.ncsc.gov.uk/information/rss-feeds" target="_blank" rel="noopener">NCSC</a>, <a href="https://www.cisa.gov/news-events/cybersecurity-advisories" target="_blank" rel="noopener">CISA</a> and the newsrooms named above, each linked to the original. Attack and outage data from <a href="https://radar.cloudflare.com/security" target="_blank" rel="noopener">Cloudflare Radar</a>, licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Vulnerabilities from the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA Known Exploited Vulnerabilities catalogue</a>. Our server fetches everything on a schedule, so your browser never contacts these sources. Map shapes from Natural Earth.</p>
       </div>
     </section>
   </main>

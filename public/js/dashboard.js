@@ -163,9 +163,12 @@
       if (problem && !notConnected) li.appendChild(el('span', 'h-note', problem));
       ul.appendChild(li);
     }
+    var src = (snap.news && snap.news.sources) || [];
+    var down = src.filter(function (s) { return !s.ok; }).length;
     row('CISA vulnerability catalogue', snap.kevAt, p.kev, false);
-    row('Security news (6 sources)', snap.newsAt, p.news, false);
+    row('Security news (' + (src.length || 'all') + ' sources)', snap.newsAt, down ? down + (down === 1 ? ' source' : ' sources') + ' not answering: ' + (p.news || '') : p.news, false);
     row('Cloudflare Radar attack data', snap.radarAt, p.radar, !snap.radar && /not connected/.test(p.radar || ''));
+    row('Cloudflare Radar outage data', snap.outagesAt, p.outages, !snap.outages && /not connected/.test(p.outages || ''));
   }
 
   var last = null;
