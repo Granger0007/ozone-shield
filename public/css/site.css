@@ -635,6 +635,59 @@ kbd {
 .check-section .checker { transition: box-shadow .8s var(--ease-out), border-color .8s; }
 .check-section.is-near .checker { border-color: #7cc4ff66; box-shadow: 0 0 0 6px #7cc4ff14, var(--shadow-lg); }
 
+/* the live line in the hero: today's top story, from Threat Watch */
+.live-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 18px; padding: 10px 14px; max-width: 640px;
+  border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none;
+  transition: border-color .2s, transform .2s var(--ease-out);
+}
+.live-strip:hover { border-color: var(--field); transform: translateY(-1px); color: var(--ink); }
+.ls-badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: var(--mono-size); letter-spacing: .12em; text-transform: uppercase; color: var(--danger); }
+.ls-text { flex: 1 1 260px; min-width: 0; font-size: .92rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ls-go { font-size: .85rem; font-weight: 700; color: var(--brand); white-space: nowrap; }
+
+/* who really owns this link? */
+.link-check { border-bottom: 1px solid var(--line); scroll-margin-top: var(--header-h); }
+.lc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (min-width: 960px) { .lc-grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 56px; } }
+.lc-copy { display: flex; flex-direction: column; gap: 14px; }
+.lc-copy h2 { font-size: clamp(1.9rem, 3.6vw, 2.8rem); font-weight: 800; letter-spacing: -0.025em; }
+.lc-rule { padding: 14px 16px; border-radius: 12px; border-left: 4px solid #b49cff; background: var(--surface); color: var(--muted); }
+.lc-rule b { color: var(--ink); }
+.lc-card { padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+.lc-row { display: flex; gap: 8px; }
+.lc-row input {
+  flex: 1; min-width: 0; min-height: 52px; padding: 12px 14px; border-radius: 12px;
+  border: 1.5px solid var(--field); background: var(--input-bg); color: var(--ink); font-family: var(--mono); font-size: .95rem;
+}
+.lc-row input::placeholder { color: var(--muted); opacity: 1; }
+.lc-row input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 22%, transparent); }
+.lc-btn { flex: none; min-height: 52px; }
+.lc-try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); }
+.lc-ex {
+  min-height: 34px; padding: 4px 12px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line);
+  color: var(--ink); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer;
+}
+.lc-ex:hover { border-color: var(--field); }
+.lc-result { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; border-top: 1px solid var(--line); animation: rise .35s var(--ease-out) both; }
+.lc-owner { display: flex; flex-direction: column; gap: 4px; }
+.lc-owner-label { font-family: var(--mono); font-size: var(--mono-size); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.lc-owner-name { font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.lc-addr { font-family: var(--mono); font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.lc-dim { color: var(--muted); }
+.lc-mark { background: #b49cff; color: #16121f; padding: 0 3px; border-radius: 4px; font-weight: 700; }
+.lc-sum { font-weight: 800; padding: 10px 12px; border-radius: 10px; }
+.lc-sum.is-red { background: var(--danger-bg); color: var(--danger); }
+.lc-sum.is-amber { background: var(--caution-bg); color: var(--caution); }
+.lc-sum.is-clear { background: var(--surface-2); color: var(--ink); font-weight: 700; }
+.lc-flags { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lc-flag { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 10px 14px; border-radius: 10px; background: var(--surface-2); border-left: 4px solid var(--caution); }
+.lc-flag.is-red { border-left-color: var(--danger); }
+.lc-flag span { color: var(--muted); font-size: .92rem; }
+.lc-note { font-size: .92rem; color: var(--safe); }
+.lc-small, .lc-error { font-size: .85rem; color: var(--muted); }
+.lc-error { color: var(--ink); }
+
 @media (prefers-reduced-motion: reduce) {
   .anatomy .phone { transform: none; }
   .anatomy *, .anatomy *::before, .anatomy *::after, .check-section .checker { transition: none !important; animation: none !important; }

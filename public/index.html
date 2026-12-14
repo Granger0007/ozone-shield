@@ -120,6 +120,11 @@
               <li>We don't keep your message</li>
               <li>AI guidance. Always double-check</li>
             </ul>
+            <a class="live-strip" id="liveStrip" href="/live/" hidden>
+              <span class="ls-badge"><span class="live-dot" aria-hidden="true"></span>Live</span>
+              <span class="ls-text" id="liveStripText"></span>
+              <span class="ls-go">Threat Watch <span aria-hidden="true">→</span></span>
+            </a>
           </div>
 
         </div>
@@ -299,6 +304,32 @@
       </div>
     </section>
 
+    <!-- LINK CHECK: runs in the browser, never opens the link -->
+    <section class="section link-check" id="link-check" aria-labelledby="lc-title">
+      <div class="container lc-grid">
+        <div class="lc-copy">
+          <p class="eyebrow">Free tool · nothing leaves your device</p>
+          <h2 id="lc-title">Who really owns this link?</h2>
+          <p class="section-sub">Paste a web address from a text or email. You'll see who really owns it, and the tricks scam links use to hide that. We never open the link.</p>
+          <p class="lc-rule"><b>The rule:</b> find the first single slash, then read the name just before it. That's the owner. Everything to its left can say anything.</p>
+        </div>
+        <div class="card lc-card">
+          <label class="field-label" for="lcInput">Web address</label>
+          <div class="lc-row">
+            <input id="lcInput" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2000" placeholder="e.g. royalmail.parcel-fees.example/track">
+            <button type="button" class="btn btn-primary lc-btn" id="lcBtn">Check</button>
+          </div>
+          <p class="lc-try"><span>Try one:</span>
+            <button type="button" class="lc-ex" data-url="https://royalmail.redelivery-fee.example/track?id=GB2291">Parcel text</button>
+            <button type="button" class="lc-ex" data-url="https://www.paypa1-secure.example/login">Look-alike name</button>
+            <button type="button" class="lc-ex" data-url="https://www.hsbc.co.uk@login-secure.example/">The @ trick</button>
+            <button type="button" class="lc-ex" data-url="https://www.gov.uk/check-vehicle-tax">Real GOV.UK</button>
+          </p>
+          <div class="lc-result" id="lcResult" aria-live="polite" hidden></div>
+        </div>
+      </div>
+    </section>
+
     <!-- HOW IT WORKS -->
     <section class="section how" id="how" aria-labelledby="how-title">
       <div class="container">
@@ -334,7 +365,7 @@
           <h2 id="explore-title">More than a checker.</h2>
         </div>
         <ul class="explore-grid">
-          <li data-reveal><a class="explore-card spot" href="/live/"><span class="ex-tag">Live</span><span class="ex-title">Threat Watch</span><span class="ex-text">Where attacks are coming from, and the flaws attackers are using right now.</span></a></li>
+          <li data-reveal><a class="explore-card spot" href="/live/"><span class="ex-tag">Live</span><span class="ex-title">Threat Watch</span><span class="ex-text">Today's security news, the flaws attackers are using, and what's happening around the world.</span></a></li>
           <li data-reveal><a class="explore-card spot" href="/network/"><span class="ex-tag">Learn</span><span class="ex-title">How the internet works</span><span class="ex-text">Follow one message from your phone, through your router, across the world.</span></a></li>
           <li data-reveal><a class="explore-card spot" href="/scams/"><span class="ex-tag">Map</span><span class="ex-title">Scam map &amp; UK figures</span><span class="ex-text">Thousands of scams, the same few tricks. Plus what the UK lost in 2025.</span></a></li>
           <li data-reveal><a class="explore-card spot" href="/help/"><span class="ex-tag">Help</span><span class="ex-title">Already paid?</span><span class="ex-text">What to do in the first hour, and who to call.</span></a></li>
@@ -418,6 +449,8 @@
   </footer>
 
   <script src="/js/anatomy.js"></script>
+  <script src="/js/link-check.js"></script>
+  <script src="/js/home-live.js"></script>
   <script src="/js/menu.js"></script>
   <script src="/js/site.js"></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad" async defer></script>
