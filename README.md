@@ -42,6 +42,10 @@ Report Fraud replaced Action Fraud as the UK's official service for reporting fr
 
 If you've lost money or think your bank account is at risk, call your bank straight away. Dialling **159** connects you safely to your bank, and it works for more than 99% of UK retail bank current accounts ([Stop Scams UK](https://stopscamsuk.org.uk/our-programmes/159-phone-number/)).
 
+### Who really owns this link?
+
+The home page also has a link checker. Paste a web address and it shows the name that really owns it, then flags the usual tricks: a brand name in front of someone else's domain, look-alike spellings, the `@` trick, raw IP addresses, punycode, link shorteners and fake GOV.UK addresses. It runs entirely in your browser (`public/js/link-check.js`). It never opens the link and nothing is sent anywhere, so it can't tell you whether a page is safe, only who it belongs to.
+
 ## How a check works
 
 When you press the button, your message goes on a short journey. Each step has a job, and most of them are about keeping the service safe and keeping your data out of places it doesn't need to be.
@@ -201,7 +205,8 @@ The first version ran on Netlify until its free credit ran out, which is how it 
 * [x] Make the AI step tougher: defences against prompt injection, checked output and a proper test set
 * [ ] Publish the test set results, and add cases as police and banks warn about new UK scams
 * [ ] A custom domain
-* [ ] Checking suspicious links as well as text
+* [x] Show who really owns a link, checked in the browser
+* [ ] Check links against live blocklists as well
 * [ ] A browser extension, so you can right-click any message to check it
 * [ ] A mobile app
 * [ ] An API so other services can use OZONE Shield verdicts
