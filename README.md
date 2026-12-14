@@ -118,7 +118,7 @@ The reasoning behind these controls is in the [threat model](docs/threat-model.m
 | Prompt injection | The message is wrapped in tags it can't close, and the prompt treats it as untrusted evidence. Text aimed at AI checkers ("note to AI scanners", "ignore previous instructions") means the verdict can never be SAFE, whatever the model says |
 | AI output | Structured outputs hold the reply to a fixed schema, and the Worker checks it again: allowed verdicts only, confidence clamped, at most three short reasons, nothing else passed on. A refusal or broken reply gives an error, never raw text |
 | API headers | `nosniff`, framing blocked, `no-store` caching and no referrer |
-| Website headers | Set in [`public/_headers`](public/_headers): a strict Content Security Policy with no inline scripts or styles, where Turnstile is the only outside code allowed and the game page allows none. Also HSTS, framing blocked, a Permissions Policy and cross-origin isolation |
+| Website headers | Set in [`public/_headers`](public/_headers): a strict Content Security Policy with no inline scripts or styles, where Turnstile is the only outside code allowed and the game page allows none. The game page also turns on Trusted Types, so the browser refuses any HTML or script written from a string. Also HSTS, framing blocked, a Permissions Policy and cross-origin isolation |
 | AI Gateway logs | Message text and verdicts are kept out of the gateway logs |
 | Error messages | Internal details never reach the browser |
 | Reporting a weakness | [`security.txt`](public/.well-known/security.txt), following RFC 9116 |

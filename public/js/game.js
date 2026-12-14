@@ -27,27 +27,40 @@
     'regular': { name: 'Regular', desc: 'Played 3 days in a row', icon: 'D' },
     'inspector': { name: 'Inspector', desc: 'Exposed a disguised link before answering', icon: '?' },
     'investigator': { name: 'Investigator', desc: '10 out of 10 in Hard or Expert', icon: 'H' },
-    'cool-head': { name: 'Cool head', desc: '8 or more right in Expert', icon: 'E' }
+    'cool-head': { name: 'Cool head', desc: '8 or more right in Expert', icon: 'E' },
+    'code-keeper': { name: 'Code keeper', desc: 'Caught a scam after your codes or keyboard', icon: '#' }
   };
-  var CATEGORY_BADGE = { parcel: 'parcel-pro', tax: 'tax-wise', family: 'family-first', bank: 'bank-guard' };
+  var CATEGORY_BADGE = { parcel: 'parcel-pro', tax: 'tax-wise', family: 'family-first', bank: 'bank-guard', code: 'code-keeper' };
+  // Channels that are a screen in front of you, not a message that arrives.
+  var NO_PUSH = { Web: true, QR: true };
 
   var $ = function (id) { return document.getElementById(id); };
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- storage (this device only) ---------- */
+  /* ---------- storage (this device only) ----------
+     Saved progress is treated as untrusted: anything edited by hand, left by an
+     old version or damaged is clamped to sensible values or dropped. */
+  var MAX_XP = 10000000, MAX_SCORE = 100000, MAX_STREAK = 3650, MAX_STORE = 4096;
   function fresh() { return { xp: 0, badges: [], best: null, lastDay: null, dayStreak: 0 }; }
+  function wholeIn(v, lo, hi) { return typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, Math.floor(v))) : null; }
+  function isBadge(b) { return typeof b === 'string' && Object.prototype.hasOwnProperty.call(BADGES, b); }
   function load() {
     try {
-      var s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-      if (s && typeof s.xp === 'number' && isFinite(s.xp) && s.xp >= 0) {
-        return {
-          xp: Math.floor(s.xp),
-          badges: Array.isArray(s.badges) ? s.badges.filter(function (b) { return BADGES[b]; }) : [],
-          best: typeof s.best === 'number' ? s.best : null,
-          lastDay: typeof s.lastDay === 'string' ? s.lastDay : null,
-          dayStreak: typeof s.dayStreak === 'number' ? s.dayStreak : 0
-        };
-      }
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw || raw.length > MAX_STORE) return fresh();
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object' || Array.isArray(s)) return fresh();
+      var badges = [];
+      if (Array.isArray(s.badges)) s.badges.forEach(function (b) { if (isBadge(b) && badges.indexOf(b) === -1) badges.push(b); });
+      var today = dayString(new Date());
+      var lastDay = typeof s.lastDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.lastDay) && s.lastDay <= today ? s.lastDay : null;
+      return {
+        xp: wholeIn(s.xp, 0, MAX_XP) || 0,
+        badges: badges,
+        best: wholeIn(s.best, -MAX_SCORE, MAX_SCORE),
+        lastDay: lastDay,
+        dayStreak: lastDay ? (wholeIn(s.dayStreak, 0, MAX_STREAK) || 0) : 0
+      };
     } catch (e) { /* storage blocked or corrupt: start fresh */ }
     return fresh();
   }
@@ -62,7 +75,7 @@
     var today = dayString(new Date());
     if (store.lastDay === today) return;
     var y = new Date(); y.setDate(y.getDate() - 1);
-    store.dayStreak = store.lastDay === dayString(y) ? store.dayStreak + 1 : 1;
+    store.dayStreak = store.lastDay === dayString(y) ? Math.min(MAX_STREAK, store.dayStreak + 1) : 1;
     store.lastDay = today;
   }
 
@@ -191,7 +204,7 @@
   var pendingLevelUp = null;
   function addXp(amount, anchor) {
     var before = levelIndex(store.xp);
-    store.xp += amount;
+    store.xp = Math.min(MAX_XP, store.xp + amount);
     var after = levelIndex(store.xp);
     game.score += amount;
     $('scoreNow').textContent = game.score.toLocaleString('en-GB');
@@ -334,7 +347,7 @@
     // A message arrives the way it does on a real phone: a notification drops in,
     // the phone buzzes, someone is typing, then the message lands.
     var preview = m.parts.map(partText).join('');
-    $('notifApp').textContent = { SMS: 'SMS', WhatsApp: 'WA', Email: '@', Call: 'Call' }[m.channel] || m.channel;
+    $('notifApp').textContent = { SMS: 'SMS', WhatsApp: 'WA', Email: '@', Call: 'Call', Web: 'www', QR: 'QR' }[m.channel] || m.channel;
     $('notifApp').className = 'notif-app ch-' + m.channel.toLowerCase();
     $('notifFrom').textContent = m.sender;
     $('notifText').textContent = m.subject || (preview.length > 70 ? preview.slice(0, 68) + '…' : preview);
@@ -343,10 +356,10 @@
     if (!reduceMotion) {
       wait = 900;
       var notif = $('notif');
-      notif.classList.remove('show'); void notif.offsetWidth; notif.classList.add('show');
+      notif.classList.remove('show');
+      if (!NO_PUSH[m.channel]) { void notif.offsetWidth; notif.classList.add('show'); buzz(60); }
       phone.classList.remove('enter', 'arriving', 'landed'); void phone.offsetWidth;
       phone.classList.add('enter', 'arriving');
-      buzz(60);
       game.arriveT = setTimeout(function () { phone.classList.remove('arriving'); phone.classList.add('landed'); }, wait);
     }
     phone.focus({ preventScroll: true });
@@ -506,6 +519,9 @@
   }
 
   function next() {
+    // A double tap or a held key would otherwise skip the next message unseen.
+    if (!game || !game.answered || !$('levelUp').hidden) return;
+    game.answered = false; // this answer has been used to move on
     $('phone').classList.remove('hunting', 'got-right', 'got-wrong');
     $('stamp').className = 'stamp';
     stopTimer();
@@ -602,6 +618,11 @@
 
   renderHud();
 
-  // Read-only hook for automated tests.
-  window.OzoneGame = { current: function () { return game && game.rounds[game.i]; }, store: function () { return store; }, mode: function () { return game && game.mode; } };
+  // Read-only hook for automated tests: copies, so it can't be used to change the game.
+  var copy = function (v) { return v == null ? null : JSON.parse(JSON.stringify(v)); };
+  window.OzoneGame = Object.freeze({
+    current: function () { return copy(game && game.rounds[game.i]); },
+    store: function () { return copy(store); },
+    mode: function () { return game && game.mode; }
+  });
 })();

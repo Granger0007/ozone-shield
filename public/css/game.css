@@ -243,6 +243,9 @@
 .phone[data-channel="whatsapp"] .bubble { border-color: color-mix(in srgb, var(--safe) 35%, var(--line)); }
 .phone[data-channel="email"] .bubble { border-radius: 12px; }
 .phone[data-channel="call"] .bubble { border-radius: 12px; font-style: italic; border-style: dashed; }
+/* Web pages and QR codes: something on a screen in front of you, not a message */
+.phone[data-channel="web"] .bubble { border-radius: 10px; border-top: 6px solid var(--surface-2); white-space: pre-line; }
+.phone[data-channel="qr"] .bubble { border-radius: 10px; border: 2px dashed color-mix(in srgb, var(--caution) 45%, var(--line)); }
 .seg.link { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .seg.link:hover { background: color-mix(in srgb, var(--brand) 12%, transparent); }
 .seg.link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
