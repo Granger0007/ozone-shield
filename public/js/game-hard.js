@@ -4,6 +4,8 @@
    ranges Ofcom keeps for drama, so none can ring a real person.
 
    Each message has:
+     channel  SMS, WhatsApp, Email or Call; or Web and QR for something on a
+              screen in front of you (a web page, a QR code) rather than a message
      context  what you'd really know (your bank, what you're expecting)
      thread   earlier messages in the same conversation (not tappable)
      from     the full sender details, revealed when the player taps the sender
@@ -125,6 +127,73 @@ window.OzoneGameHard = [
     lesson: 'Press and hold a link (or hover on a computer) to see where it really goes. Better still, open your banking app yourself.'
   },
 
+  /* Newer tricks, seen in UK warnings in 2025 and 2026. In several of them the
+     page or the text is real, and the scam is what you're asked to do with it. */
+  {
+    id: 'h-clickfix', scam: true, stake: 1800, cat: 'code', channel: 'Web', sender: 'Harbourtown News',
+    from: "Address bar: https://harbourtown-news.example/council-tax-changes. It's the local news site you meant to visit. Real sites get hacked too.",
+    context: "You're on a Windows laptop, opening a story on a local news site you've read for years. Before the story loads, this box appears.",
+    time: 'Just now',
+    parts: ['Verify you are human\n', { t: 'Unusual traffic has been detected from your network.', why: 'A made-up problem, so the odd steps that follow feel necessary.' },
+      '\n\nTo continue:\n', { t: '1. Press the Windows key + R.', why: 'This opens Windows Run, a box that runs commands on your computer. A real "are you human?" check never needs keyboard shortcuts.' },
+      '\n', { t: '2. Press Ctrl + V.', why: 'The page has already copied a hidden command for you. Pasting puts the attacker\'s command in the box.' },
+      '\n', { t: '3. Press Enter to finish verification.', why: 'Enter runs the command. It downloads malware that can steal the passwords saved on your computer.' },
+      '\n\nVerification ID: 7731-K'],
+    lesson: "Real bot checks happen inside the page: tick a box, pick some pictures, or nothing at all. If a page asks you to press keys, paste or run anything, close the tab. If you already did it, disconnect from the internet and change your passwords from another device, starting with email."
+  },
+  {
+    id: 'h-qr-parking', scam: true, stake: 180, cat: 'parking', channel: 'QR', sender: 'Parking machine QR',
+    from: 'A sticker on the front of the pay machine, slightly crooked, stuck over part of the printed instructions.',
+    context: "You've parked in a council car park in Kingsford. The council's sign says: pay at the machine, or use the ParkPay app (parkpay.example).",
+    time: 'Car park · 10:12',
+    parts: [{ t: 'Machine not taking cards? Scan to pay instantly.', why: 'Steers you away from the machine and the official app, the two ways the sign tells you to pay.' },
+      ' ', { link: 'parkpay-uk-pay.example/kingsford', url: 'https://parkpay-uk-pay.example/kingsford?zone=4417', why: "The app's real site is parkpay.example. This one is parkpay-uk-pay.example: a different name with the real one tucked inside it." },
+      ' ', { t: 'Pay within 10 minutes of parking to avoid a £70 penalty.', why: 'A fine you want to avoid, and a countdown to rush you.' }],
+    lesson: 'Councils have warned about QR stickers on parking machines that lead to fake payment sites, some of which sign you up to monthly charges. Pay at the machine or in the app you installed yourself, and look at the address a QR code opens before you tap it.'
+  },
+  {
+    id: 'h-task-job', scam: true, stake: 1420, cat: 'job', channel: 'WhatsApp', sender: '+44 7700 900871',
+    from: 'Not in your contacts. Number +44 7700 900871. Profile name: "Olivia | Brightpath Talent".',
+    context: "You're looking for work, and you put your CV on a job site last month.",
+    time: 'Today 11:06',
+    parts: ["Hi! I'm Olivia from Brightpath Talent. ", { t: 'We found your CV and have a remote part-time role for you.', why: "You never applied. A real recruiter contacts you about a named job at a named company." },
+      ' ', { t: 'Just rate hotels in our app for 30–60 minutes a day and earn £80–£300 daily.', why: 'Big money for simple clicking. In a task scam the first small payouts are real, then you are told to top up your account to unlock your "earnings".' },
+      ' ', { t: "Training is free, add my colleague on Telegram to start today", why: 'Moving you to another app, away from the platform where you could report them.' }, ' 😊'],
+    lesson: "No real job pays you to like, rate or review things and then asks you to pay in to release your commission. Never pay to get a job or to withdraw earnings. Ignore it, block the number and report it to WhatsApp."
+  },
+  {
+    id: 'h-ghost-pairing', scam: true, stake: 500, cat: 'code', channel: 'Web', sender: 'Photo link from Priya',
+    from: 'Address bar: https://snapgallery-view.example/p/88213. Not WhatsApp, and not any photo site you use.',
+    context: 'Priya, a colleague, sent you "Hey, I just found your photo! 😮" and a link on WhatsApp. You tapped it, the page asked for your phone number "to view it", and now shows this.',
+    time: 'Just now',
+    parts: ['Almost there! To protect your privacy, ', { t: "confirm it's you in WhatsApp before viewing.", why: 'A photo site has no reason to need your WhatsApp.' },
+      ' ', { t: 'Open WhatsApp > Settings > Linked devices > Link with phone number instead', why: "These are the steps for adding a new computer to your WhatsApp. The computer you'd be adding is the scammer's." },
+      ', ', { t: 'then enter this code: 7KQ4-2MZD', why: 'The code links their device to your account. They could read your chats and message your contacts as you, without your phone noticing.' }, '.'],
+    lesson: "Linking a device hands someone your WhatsApp: messages, photos and contacts. Only enter a linking code when you're setting up WhatsApp on your own computer. Check Settings > Linked devices for anything you don't recognise, and turn on two-step verification. Priya's account was probably taken over the same way."
+  },
+  {
+    id: 'h-wallet-code', scam: true, stake: 1200, cat: 'code', channel: 'SMS', sender: 'Northgate',
+    from: "Sender name: Northgate. It's a name, not a phone number. This text really is from your bank.",
+    context: 'A text about a missed parcel sent you to a website to pay a £1.45 redelivery fee. You typed in your Northgate card details and the site said: "We\'ve sent a code to verify this payment. Enter it below." Then this arrived.',
+    thread: [{ who: 'them', text: 'Northgate: 482 910 is your code to log in. Never share it with anyone.', time: 'Mon 18:02' }],
+    time: 'Today 15:37',
+    parts: ['Northgate: 615 204 is your code ', { t: 'to add your Northgate card to PayWallet on a new device.', why: "You were paying a £1.45 fee, not adding your card to a phone. Whoever types this code in gets your card on their phone." },
+      ' ', { t: "If you didn't ask for this, don't share this code.", why: "Your bank is telling you what's happening. Read what a code is for before you type it anywhere." }],
+    lesson: "The text was genuine. The scam was the website: it used your card details to add your card to a phone wallet, and needed your code to finish. Never enter a code that's for something you aren't doing. Call your bank now on the number on your card, or 159."
+  },
+  {
+    id: 'h-device-code', scam: true, stake: 3000, cat: 'code', channel: 'Email', sender: 'IT Service Desk',
+    from: 'From: IT Service Desk <it-support@harbour-and-co-it.example>. Your work email ends @harbour.example.',
+    context: "You work at Harbour & Co. Your work account sign-in page is login.harbour.example. You haven't asked IT for anything.",
+    subject: '[EXTERNAL] Action required: your password expires today',
+    time: 'Today 08:47',
+    parts: [{ t: 'Your password expires today and your mailbox will be locked at 17:00.', why: 'A deadline with a threat, so you act before you think.' },
+      ' To keep your current password, go to ', { link: 'login.harbour.example/device', url: 'https://login.harbour.example/device' },
+      ' and ', { t: 'enter the code 4QX-7PLM.', why: "The attacker created this code on their own device. Typing it into your real sign-in page signs their device in to your account." },
+      ' ', { t: 'You may be asked to approve the sign-in on your phone.', why: "You'd be approving their sign-in yourself, so your two-step check doesn't protect you." }],
+    lesson: "The link really did go to your company's sign-in page. That's the trick: the code belonged to the attacker. Only enter a device code for a TV, app or computer you're setting up yourself, right now. Report the email to IT."
+  },
+
   /* ---------------- genuine (and designed to make you doubt them) ---------------- */
   {
     id: 'h-real-alert', scam: false, cat: 'genuine', channel: 'SMS', sender: 'Northgate',
@@ -182,5 +251,40 @@ window.OzoneGameHard = [
     time: 'Incoming call · 1 min 10 s',
     parts: ["“Hello, it's Northgate Bank's fraud team. We've blocked a card payment that looked unusual. I won't ask for any codes, PINs or passwords. Please hang up and call the number on the back of your card, and we'll pick this up with you.”"],
     lesson: "Caller ID can be faked, so you can't trust the name on screen either way. This caller asks for nothing and tells you to call the number you already have: that's what a genuine fraud team does."
+  },
+  {
+    id: 'h-real-captcha', scam: false, cat: 'genuine', channel: 'Web', sender: 'Tickethall checkout',
+    from: 'Address bar: https://tickethall.example/checkout. You typed the address in yourself.',
+    context: "You're buying concert tickets on Tickethall, a site you've used before. Before checkout, this appears.",
+    time: 'Just now',
+    parts: ["Quick check before you pay\nTick the box, then select every picture with a bus in it.\n\n☐ I'm not a robot"],
+    lesson: 'This is what a real bot check looks like: it stays inside the page. Ticking a box or picking pictures is fine. Pressing shortcuts, pasting or running anything never is.'
+  },
+  {
+    id: 'h-real-new-device', scam: false, cat: 'genuine', channel: 'SMS', sender: 'Northgate',
+    from: "Sender name: Northgate. It's a name, not a phone number.",
+    context: 'You bought a new laptop today and signed in to Northgate online banking on it for the first time, two minutes ago.',
+    thread: [{ who: 'them', text: 'Northgate: 482 910 is your code to log in. Never share it with anyone.', time: 'Mon 18:02' }],
+    time: 'Today 19:44',
+    parts: ["Northgate: You signed in on a new device (Chrome on Windows) at 19:42. If this was you, there's nothing to do. If it wasn't, open the Northgate app or call the number on the back of your card."],
+    lesson: "It matches what you just did, it gives no new number or link, and it asks for nothing. An alert like this means your bank is watching your account."
+  },
+  {
+    id: 'h-real-recruiter', scam: false, cat: 'genuine', channel: 'Email', sender: 'Ellis Morgan, Kestrel Systems',
+    from: 'From: Ellis Morgan <ellis.morgan@kestrelsystems.example>',
+    context: "Last week you applied for a Support Analyst job through Kestrel Systems' own careers page, kestrelsystems.example/careers.",
+    subject: 'Your application: Support Analyst',
+    time: 'Today 14:20',
+    parts: ["Hi, thanks for applying for the Support Analyst role. We'd like to invite you to a 30-minute video interview. Could you reply with two times that suit you next week? The job description and interview details are on your application page at ",
+      { link: 'kestrelsystems.example/careers/applications', url: 'https://kestrelsystems.example/careers/applications' }, '. Best wishes, Ellis'],
+    lesson: "You applied for this job, the email and the link both use the company's own domain, and nobody asks for money or moves you to another app."
+  },
+  {
+    id: 'h-real-qr-menu', scam: false, cat: 'genuine', channel: 'QR', sender: 'Menu QR code',
+    from: "Printed as part of the menu card, not a sticker on top. The person at the counter pointed it out when you sat down.",
+    context: "You're in the Copper Kettle café. The menu says you can order and pay at your table or at the counter.",
+    time: 'Table 12 · 12:35',
+    parts: ["Scan to see today's specials and order from your table: ", { link: 'copperkettle.example/table/12', url: 'https://copperkettle.example/table/12' }],
+    lesson: "It's printed into the menu, it opens the café's own address, and you can still pay at the counter if you'd rather. Still glance at the address before you pay for anything."
   }
 ];

@@ -15,9 +15,12 @@
   X-Permitted-Cross-Domain-Policies: none
 
 # The game runs entirely in the browser: no third-party scripts, frames or network calls.
+# Trusted Types with no policies means the browser refuses any attempt to write HTML
+# or script from a string, so even a bug in the game can't be turned into script
+# injection. The game builds every element with DOM methods and textContent.
 /spot-the-scam/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self'; frame-src 'none'; connect-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; frame-src 'none'; connect-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types 'none'
 
 # Fonts never change under the same name, so browsers can keep them for a year.
 /fonts/*
