@@ -1562,3 +1562,5 @@ kbd {
   .tw-today .glance-go { justify-self: start; }
   .tw-today .news-item { padding: 16px 20px; }
 }
+/* World map: globe beside the lists from tablet width */
+@media (min-width: 740px) and (max-width: 999px) { .tw-world-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; } }
