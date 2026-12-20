@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Threat Watch: cyber security news, exploited flaws and outages, live — OZONE Shield</title>
-  <meta name="description" content="A live cyber security dashboard with a morning brief: which exploited flaws to patch first, checked headlines from the NCSC, CISA and nine newsrooms, and internet outages and attacks around the world. Refreshed every 30 minutes.">
+  <meta name="description" content="Today's cyber security news in plain English: checked headlines from the NCSC, CISA and nine newsrooms, a patch list of flaws being exploited right now, and a live world map. Refreshed every 30 minutes.">
   <link rel="canonical" href="https://ozone-shield.bbaranda055.workers.dev/live/">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -15,7 +15,7 @@
   <meta property="og:url" content="https://ozone-shield.bbaranda055.workers.dev/live/">
   <meta property="og:site_name" content="OZONE Shield">
   <meta property="og:title" content="Threat Watch: cyber security news, exploited flaws and outages, live — OZONE Shield">
-  <meta property="og:description" content="A live cyber security dashboard with a morning brief: which exploited flaws to patch first, checked headlines from the NCSC, CISA and nine newsrooms, and internet outages and attacks around the world. Refreshed every 30 minutes.">
+  <meta property="og:description" content="Today's cyber security news in plain English: checked headlines from the NCSC, CISA and nine newsrooms, a patch list of flaws being exploited right now, and a live world map. Refreshed every 30 minutes.">
   <meta property="og:image" content="https://ozone-shield.bbaranda055.workers.dev/og-image.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -70,65 +70,118 @@
       <div class="container">
         <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Threat Watch · live</p>
         <h1 id="page-title">Cyber security,<br>right now.</h1>
-        <p class="lead">One page for what's happening: checked headlines from the UK's NCSC, the US CISA and nine security newsrooms, the flaws criminals are exploiting, internet outages and web attacks around the world. Start with the morning brief.</p>
+        <p class="lead">Today's security news in plain English, with every story linked to the original.</p>
         <div class="tw-statusbar">
           <p class="tw-status" id="twStatus" role="status">Loading the latest data…</p>
-          <button type="button" class="tw-refresh" id="twRefresh" aria-describedby="twAuto">
+          <button type="button" class="tw-refresh" id="twRefresh" title="The page also updates itself every 5 minutes while it's open">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
             Refresh
           </button>
-          <span class="tw-auto" id="twAuto">Updates itself every 5 minutes while open</span>
         </div>
-        <dl class="tw-clocks" aria-label="World clocks">
-          <div><dt>London</dt><dd><span id="londonTime">--:--</span> <span class="live-sun" id="londonSun"></span></dd></div>
-          <div><dt>UTC</dt><dd data-tz="UTC">--:--</dd></div>
-          <div><dt>New York</dt><dd data-tz="America/New_York">--:--</dd></div>
-          <div><dt>Singapore</dt><dd data-tz="Asia/Singapore">--:--</dd></div>
-          <div><dt>Your time</dt><dd data-tz="">--:--</dd></div>
-        </dl>
-        <dl class="tw-pulse" id="twPulse" aria-label="Today at a glance">
-          <div><dt>Stories, last 24 hours</dt><dd id="pStories">–</dd></div>
-          <div><dt>Official notices, 3 days</dt><dd id="pOfficial">–</dd></div>
-          <div><dt>Exploitation reported</dt><dd id="pExploited">–</dd></div>
-          <div><dt>Added to CISA's list, 7 days</dt><dd id="pKev">–</dd></div>
-          <div><dt>Internet outages, 7 days</dt><dd id="pOutages">–</dd></div>
-          <div><dt>Sources answering</dt><dd id="pSources">–</dd></div>
-        </dl>
-        <nav class="tw-jump" aria-label="On this page">
-          <a href="#brief">Morning brief</a>
-          <a href="#world">World</a>
-          <a href="#top5">Top 5</a>
-          <a href="#newsroom">Newsroom</a>
-          <a href="#numbers">By the numbers</a>
-          <a href="#kev">Exploited flaws</a>
-        </nav>
       </div>
     </section>
 
-    <!-- MORNING BRIEF -->
-    <section class="section tw-brief" id="brief" aria-labelledby="brief-title">
+    <div class="tw-tabbar" id="twTabbar">
       <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">Morning brief · <span id="briefDate"></span></p>
-          <h2 id="brief-title">What needs your attention today.</h2>
-          <p class="section-sub">Built from the same checked data as the rest of this page. <span id="briefNew"></span></p>
+        <div class="tw-tabs" role="tablist" aria-label="Threat Watch">
+          <button type="button" class="tw-tab" role="tab" id="tab-today" aria-controls="today" aria-selected="true">Today</button>
+          <button type="button" class="tw-tab" role="tab" id="tab-news" aria-controls="news" aria-selected="false" tabindex="-1">All news</button>
+          <button type="button" class="tw-tab" role="tab" id="tab-patch" aria-controls="patch" aria-selected="false" tabindex="-1">Patch list</button>
+          <button type="button" class="tw-tab" role="tab" id="tab-world" aria-controls="world" aria-selected="false" tabindex="-1">World map</button>
         </div>
-        <div class="brief-bar">
-          <div class="brief-stack">
-            <form class="stack-form" id="stackForm" autocomplete="off">
-              <label for="stackInput">Your stack</label>
-              <div class="stack-row">
-                <input type="text" id="stackInput" list="stackSuggest" maxlength="40" placeholder="e.g. Fortinet, Cisco, Microsoft" spellcheck="false" aria-describedby="stackNote">
-                <button type="submit" class="stack-add">Add</button>
-              </div>
-              <datalist id="stackSuggest"></datalist>
-            </form>
-            <ul class="stack-chips" id="stackChips" aria-label="Vendors and products you watch"></ul>
-            <p class="stack-note" id="stackNote">Saved only in this browser. Anything that mentions them is marked <b>Your stack</b> across the page and goes to the top of Patch first.</p>
-            <p class="stack-msg" id="stackMsg" role="status"></p>
+      </div>
+    </div>
+
+    <!-- TODAY -->
+    <section class="tw-panel" id="today" role="tabpanel" aria-labelledby="tab-today" tabindex="-1">
+      <div class="container">
+        <div class="tw-today">
+          <div class="tw-today-main">
+            <h2 class="tw-h2" id="glance-title">At a glance</h2>
+            <ul class="glance" id="twGlance" aria-labelledby="glance-title"><li class="tw-empty">Loading…</li></ul>
           </div>
+          <div class="tw-today-news">
+            <div class="tw-head">
+              <h2 class="tw-h2" id="news-title">Top 5 stories</h2>
+              <p class="tw-sub" id="newsMeta"></p>
+            </div>
+            <ol class="news-list" id="newsList" aria-labelledby="news-title"><li class="tw-empty">Loading…</li></ol>
+            <p class="tw-more"><a href="#news" data-tab="news" id="moreNews">See all the news</a></p>
+          </div>
+          <aside class="tw-advice" aria-labelledby="advice-title">
+            <h3 id="advice-title">What to do about it</h3>
+            <p><b>At home:</b> turn on automatic updates for your phone, computer, browser and router. Most attacks in the news use flaws that already have a fix.</p>
+            <p><b>At work:</b> start with the <a href="#patch" data-tab="patch">patch list</a>. Fix internet-facing systems first, then check anything that was exposed before you patched.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ALL NEWS -->
+    <section class="tw-panel" id="news" role="tabpanel" aria-labelledby="tab-news" tabindex="-1" hidden>
+      <div class="container">
+        <div class="tw-head">
+          <h2 class="tw-h2" id="room-title">All news, last 3 days</h2>
+          <p class="tw-sub">Newest first. Pick a topic or search the headlines.</p>
+        </div>
+        <div class="room-tools">
+          <div class="room-chips" role="group" aria-label="Filter by topic" id="roomChips">
+            <button type="button" class="chip" data-topic="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-topic="uk" aria-pressed="false">UK</button>
+            <button type="button" class="chip" data-topic="official" aria-pressed="false">Official</button>
+            <button type="button" class="chip" data-topic="exploited" aria-pressed="false">Exploited</button>
+            <button type="button" class="chip" data-topic="ransomware" aria-pressed="false">Ransomware</button>
+            <button type="button" class="chip" data-topic="breach" aria-pressed="false">Breaches</button>
+            <button type="button" class="chip" data-topic="scam" aria-pressed="false">Scams &amp; fraud</button>
+            <button type="button" class="chip" data-topic="vuln" aria-pressed="false">Vulnerabilities</button>
+            <button type="button" class="chip" data-topic="state" aria-pressed="false">Nation-state</button>
+            <button type="button" class="chip" data-topic="ai" aria-pressed="false">AI</button>
+            <button type="button" class="chip" data-topic="law" aria-pressed="false">Law &amp; policing</button>
+          </div>
+          <label class="room-search">
+            <span class="visually-hidden">Search the headlines</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="roomSearch" placeholder="Search, e.g. Microsoft, NHS, CVE" autocomplete="off" spellcheck="false" maxlength="80">
+          </label>
+        </div>
+        <p class="room-count" id="roomCount" role="status"></p>
+        <ol class="room-list" id="roomList" aria-labelledby="room-title"><li class="tw-empty">Loading…</li></ol>
+        <details class="tw-fold">
+          <summary>How stories are checked and chosen</summary>
+          <p>We read the latest headlines from two government agencies, the UK's National Cyber Security Centre (NCSC) and the US Cybersecurity and Infrastructure Security Agency (CISA), and nine newsrooms with their own reporters: The Record, SecurityWeek, Krebs on Security, The Register, Infosecurity Magazine, Dark Reading, CyberScoop, Help Net Security and The Hacker News.</p>
+          <p>Every story gets one of three labels you can check yourself. <b>Official</b>: the NCSC or CISA published it. <b>Corroborated</b>: two or more newsrooms reported it independently. <b>Single source</b>: one outlet so far, so treat it with care. <b>Exploited</b> means a flaw it names is being used in real attacks.</p>
+          <p>The top 5 favours stories that are official, corroborated, about flaws being exploited, or about ransomware and breaches, and newer stories over older ones. No outlet can take more than two of the five places.</p>
+          <p>We never rewrite a headline or copy an article: each story is the publisher's own headline, with links to every outlet that reported it. Always read the original.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- PATCH LIST -->
+    <section class="tw-panel tw-brief" id="patch" role="tabpanel" aria-labelledby="tab-patch" tabindex="-1" hidden>
+      <div class="container">
+        <div class="tw-head">
+          <h2 class="tw-h2" id="patch-title">Patch list</h2>
+          <p class="tw-sub">For IT and security teams: flaws that CISA, the US cyber agency, has confirmed attackers are using. Soonest deadline first.</p>
+        </div>
+
+        <h3 class="tw-h3" id="bp-title">Added this week</h3>
+        <ol class="brief-list" id="briefPatch" aria-labelledby="bp-title"><li class="tw-empty">Loading…</li></ol>
+        <p class="brief-more"><button type="button" class="tw-showall" id="briefPatchAll" hidden></button> <span id="briefPatchMore"></span></p>
+
+        <div class="brief-bar">
+          <form class="stack-form" id="stackForm" autocomplete="off">
+            <label for="stackInput">Watch your products <span>(optional)</span></label>
+            <div class="stack-row">
+              <input type="text" id="stackInput" list="stackSuggest" maxlength="40" placeholder="e.g. Fortinet, Cisco, Microsoft" spellcheck="false" aria-describedby="stackNote">
+              <button type="submit" class="stack-add">Add</button>
+            </div>
+            <datalist id="stackSuggest"></datalist>
+            <ul class="stack-chips" id="stackChips" aria-label="Vendors and products you watch"></ul>
+            <p class="stack-note" id="stackNote">They move to the top of the list, marked <b>Your stack</b>. Saved only in this browser.</p>
+            <p class="stack-msg" id="stackMsg" role="status"></p>
+          </form>
           <div class="brief-actions">
-            <button type="button" class="btn btn-primary brief-copy" id="briefCopy">
+            <button type="button" class="btn btn-secondary btn-sm brief-copy" id="briefCopy">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
               Copy today's brief
             </button>
@@ -137,44 +190,69 @@
             <textarea class="brief-text" id="briefText" rows="10" readonly hidden></textarea>
           </div>
         </div>
-        <div class="brief-grid">
-          <article class="brief-card brief-patch" aria-labelledby="bp-title">
-            <h3 id="bp-title">Patch first</h3>
-            <p class="brief-why">Flaws CISA confirmed as exploited in the last 7 days, grouped by product. Soonest US federal deadline first; a 3-day deadline is CISA's most urgent tier.</p>
-            <ol class="brief-list" id="briefPatch"><li class="tw-empty">Loading…</li></ol>
-            <p class="brief-more" id="briefPatchMore"></p>
-          </article>
-          <article class="brief-card" aria-labelledby="bo-title">
-            <h3 id="bo-title">Official notices</h3>
-            <p class="brief-why">What the UK's NCSC and the US CISA published in the last 3 days.</p>
-            <ol class="brief-list" id="briefOfficial"><li class="tw-empty">Loading…</li></ol>
-          </article>
-          <article class="brief-card" aria-labelledby="be-title">
-            <h3 id="be-title">Exploitation in the news</h3>
-            <p class="brief-why">Stories in the last 3 days reporting attacks that use a flaw. Check the label: corroborated means two or more newsrooms reported it.</p>
-            <ol class="brief-list" id="briefExploit"><li class="tw-empty">Loading…</li></ol>
-          </article>
-        </div>
-        <div class="brief-dates-box">
-          <h3 class="brief-dates-title">Dates to plan around</h3>
-          <ul class="brief-dates" id="briefDates"></ul>
-        </div>
-        <details class="tw-note brief-method">
-          <summary>How the brief is put together</summary>
-          <p><b>Patch first</b> lists entries CISA added to its Known Exploited Vulnerabilities catalogue in the last 7 days, grouped by vendor and product. Under Binding Operational Directive 26-04, US federal agencies get 3 days to fix exploited flaws that give an attacker total control of a system, and 14 days for most others, so the deadline is a useful sign of how dangerous CISA thinks a flaw is. It's a US rule, but the flaws are being used against everyone.</p>
+
+        <h3 class="tw-h3" id="dates-title">Coming up</h3>
+        <ul class="brief-dates" id="briefDates" aria-labelledby="dates-title"></ul>
+
+        <details class="tw-fold" id="kevFold">
+          <summary>Every recent entry <span class="tw-count" id="kevCount"></span></summary>
+          <p class="tw-fold-sub" id="kevTotal"></p>
+          <ol class="kev-rows" id="kevList"><li class="tw-empty">Loading…</li></ol>
+        </details>
+
+        <details class="tw-fold dash" id="numbersFold">
+          <summary>Trends: exploited flaws by week and vendor</summary>
+          <p class="tw-fold-sub" id="glanceAsOf"></p>
+          <div class="dash-figures">
+            <div class="dash-hero">
+              <p class="dash-label">Added in the last 30 days</p>
+              <p class="dash-hero-num" id="dHero">–</p>
+              <p class="dash-delta" id="dHeroDelta"></p>
+            </div>
+            <dl class="dash-tiles">
+              <div class="dash-tile"><dt>Added in the last 7 days</dt><dd id="d7">–</dd></div>
+              <div class="dash-tile"><dt>Known ransomware use, last 30 days</dt><dd id="dRansom">–</dd></div>
+              <div class="dash-tile"><dt>Vendors affected, last 30 days</dt><dd id="dVendors">–</dd></div>
+              <div class="dash-tile"><dt>In the catalogue in total</dt><dd id="dTotal">–</dd></div>
+            </dl>
+          </div>
+          <div class="dash-charts">
+            <figure class="dash-card">
+              <figcaption>
+                <h4 class="dash-card-title">New exploited flaws per week</h4>
+                <p class="dash-card-sub">Last 13 weeks, newest on the right</p>
+              </figcaption>
+              <div class="chart" id="weekChart" role="group" aria-label="Column chart of new exploited flaws per week, last 13 weeks"></div>
+              <details class="dash-table">
+                <summary>Show as a table</summary>
+                <table><thead><tr><th scope="col">Week</th><th scope="col">Flaws added</th></tr></thead><tbody id="weekTable"></tbody></table>
+              </details>
+            </figure>
+            <figure class="dash-card">
+              <figcaption>
+                <h4 class="dash-card-title">Most-hit vendors</h4>
+                <p class="dash-card-sub">Flaws added in the last 30 days</p>
+              </figcaption>
+              <ol class="vbars" id="vendorBars" aria-label="Vendors with the most newly exploited flaws in the last 30 days"></ol>
+            </figure>
+          </div>
+        </details>
+
+        <details class="tw-fold">
+          <summary>How the patch list works</summary>
+          <p>It lists entries CISA added to its Known Exploited Vulnerabilities catalogue in the last 7 days, grouped by vendor and product. Under Binding Operational Directive 26-04, US federal agencies get 3 days to fix exploited flaws that give an attacker total control of a system, and 14 days for most others, so the deadline is a good sign of how dangerous CISA thinks a flaw is. It's a US rule, but the flaws are being used against everyone.</p>
           <p><b>Your stack</b> matches whole words in vendor names, product names and headlines. It lives in your browser's storage on this device and is never sent anywhere.</p>
-          <p><b>Dates</b>: Microsoft releases security updates on the second Tuesday of each month at 10:00 Pacific time, SAP holds its Security Patch Day the same day, and Oracle's Critical Patch Updates come out on the third Tuesday of January, April, July and October.</p>
+          <p><b>Coming up</b>: Microsoft releases security updates on the second Tuesday of each month at 10:00 Pacific time, SAP holds its Security Patch Day the same day, and Oracle's Critical Patch Updates come out on the third Tuesday of January, April, July and October.</p>
         </details>
       </div>
     </section>
 
-    <!-- THE WORLD -->
-    <section class="section tw-world" id="world" aria-labelledby="world-title">
+    <!-- WORLD MAP -->
+    <section class="tw-panel tw-world" id="world" role="tabpanel" aria-labelledby="tab-world" tabindex="-1" hidden>
       <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">Around the world</p>
-          <h2 id="world-title">The world, right now.</h2>
-          <p class="section-sub">Teal dots are countries named in today's security headlines, bigger for more stories. Amber diamonds are internet outages. Red lines are web attacks, from where they came to where they landed. Point at a dot, or tap it, to see what's happening there.</p>
+        <div class="tw-head">
+          <h2 class="tw-h2" id="world-title">World map</h2>
+          <p class="tw-sub">Countries named in today's security headlines. Tap a dot, or a country in the list, to see the stories.</p>
         </div>
         <div class="tw-world-grid">
           <div class="globe-wrap tw-globe">
@@ -213,136 +291,15 @@
       </div>
     </section>
 
-    <!-- TOP 5 STORIES -->
-    <section class="section tw-news" id="top5" aria-labelledby="news-title">
+    <!-- WHERE IT COMES FROM -->
+    <section class="section-tight tw-foot" aria-label="About the data">
       <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">For analysts · checked every 30 minutes</p>
-          <h2 id="news-title">Today's top 5 security stories.</h2>
-          <p class="section-sub" id="newsMeta">Loading…</p>
-        </div>
-        <ol class="news-list" id="newsList"><li class="tw-empty">Loading…</li></ol>
-      </div>
-    </section>
-
-    <!-- NEWSROOM -->
-    <section class="section tw-room" id="newsroom" aria-labelledby="room-title">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">Newsroom</p>
-          <h2 id="room-title">Everything else, as it happens.</h2>
-          <p class="section-sub">Every story from the last three days, newest first. Filter by topic or search the headlines.</p>
-        </div>
-        <div class="room-tools">
-          <div class="room-chips" role="group" aria-label="Filter by topic" id="roomChips">
-            <button type="button" class="chip" data-topic="all" aria-pressed="true">All</button>
-            <button type="button" class="chip" data-topic="uk" aria-pressed="false">UK</button>
-            <button type="button" class="chip" data-topic="official" aria-pressed="false">Official</button>
-            <button type="button" class="chip" data-topic="exploited" aria-pressed="false">Exploited</button>
-            <button type="button" class="chip" data-topic="ransomware" aria-pressed="false">Ransomware</button>
-            <button type="button" class="chip" data-topic="breach" aria-pressed="false">Breaches</button>
-            <button type="button" class="chip" data-topic="vuln" aria-pressed="false">Vulnerabilities</button>
-            <button type="button" class="chip" data-topic="scam" aria-pressed="false">Scams &amp; fraud</button>
-            <button type="button" class="chip" data-topic="state" aria-pressed="false">Nation-state</button>
-            <button type="button" class="chip" data-topic="ai" aria-pressed="false">AI</button>
-            <button type="button" class="chip" data-topic="law" aria-pressed="false">Law &amp; policing</button>
-          </div>
-          <label class="room-search">
-            <span class="visually-hidden">Search the headlines</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input type="search" id="roomSearch" placeholder="Search headlines, e.g. Microsoft, NHS, CVE" autocomplete="off" spellcheck="false" maxlength="80">
-          </label>
-        </div>
-        <p class="room-count" id="roomCount" role="status"></p>
-        <ol class="room-list" id="roomList"><li class="tw-empty">Loading…</li></ol>
-        <details class="tw-note news-method">
-          <summary>How are stories checked and chosen?</summary>
-          <p>We read the latest headlines from two government agencies, the UK's National Cyber Security Centre (NCSC) and the US Cybersecurity and Infrastructure Security Agency (CISA), and nine newsrooms with their own reporters: The Record, SecurityWeek, Krebs on Security, The Register, Infosecurity Magazine, Dark Reading, CyberScoop, Help Net Security and The Hacker News.</p>
-          <p>Every story gets one of three labels you can check yourself. <b>Official</b>: the NCSC or CISA published it. <b>Corroborated</b>: two or more newsrooms reported it independently. <b>Single source</b>: one outlet so far, so treat it with care. A red tag means a flaw it names is in CISA's list of vulnerabilities confirmed as exploited in real attacks.</p>
-          <p>The top 5 favours stories that are official, corroborated, about flaws being exploited, or about ransomware and breaches, and newer stories over older ones. No outlet can take more than two of the five places. Places on the globe come from country names in the headline itself.</p>
-          <p>We never rewrite a headline or copy an article: each story is the publisher's own headline, with links to every outlet that reported it. Always read the original.</p>
-        </details>
-      </div>
-    </section>
-
-    <!-- AT A GLANCE -->
-    <section class="section dash" id="numbers" aria-labelledby="glance-title">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">At a glance · from the CISA catalogue</p>
-          <h2 id="glance-title">Exploitation, by the numbers.</h2>
-          <p class="section-sub">Flaws that CISA confirmed as exploited in real attacks, counted by the day it added them to its Known Exploited Vulnerabilities catalogue. <span id="glanceAsOf"></span></p>
-        </div>
-        <div class="dash-figures">
-          <div class="dash-hero">
-            <p class="dash-label">Added in the last 30 days</p>
-            <p class="dash-hero-num" id="dHero">–</p>
-            <p class="dash-delta" id="dHeroDelta"></p>
-          </div>
-          <dl class="dash-tiles">
-            <div class="dash-tile"><dt>Added in the last 7 days</dt><dd id="d7">–</dd></div>
-            <div class="dash-tile"><dt>Known ransomware use, last 30 days</dt><dd id="dRansom">–</dd></div>
-            <div class="dash-tile"><dt>Vendors affected, last 30 days</dt><dd id="dVendors">–</dd></div>
-            <div class="dash-tile"><dt>In the catalogue in total</dt><dd id="dTotal">–</dd></div>
-          </dl>
-        </div>
-
-        <div class="dash-charts">
-          <figure class="dash-card">
-            <figcaption>
-              <h3 class="dash-card-title">New exploited flaws per week</h3>
-              <p class="dash-card-sub">Last 13 weeks, newest on the right</p>
-            </figcaption>
-            <div class="chart" id="weekChart" role="group" aria-label="Column chart of new exploited flaws per week, last 13 weeks"></div>
-            <details class="dash-table">
-              <summary>Show as a table</summary>
-              <table><thead><tr><th scope="col">Week</th><th scope="col">Flaws added</th></tr></thead><tbody id="weekTable"></tbody></table>
-            </details>
-          </figure>
-          <figure class="dash-card">
-            <figcaption>
-              <h3 class="dash-card-title">Most-hit vendors</h3>
-              <p class="dash-card-sub">Flaws added in the last 30 days</p>
-            </figcaption>
-            <ol class="vbars" id="vendorBars" aria-label="Vendors with the most newly exploited flaws in the last 30 days"></ol>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- EXPLOITED NOW -->
-    <section class="section tw-kev" id="kev" aria-labelledby="kev-title">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">Exploited right now</p>
-          <h2 id="kev-title">Flaws criminals are using today.</h2>
-          <p class="section-sub">The newest entries in the US Cybersecurity and Infrastructure Security Agency (CISA) catalogue of vulnerabilities confirmed as exploited in real attacks, with the deadline CISA gives US federal agencies to fix each one. <span id="kevTotal"></span></p>
-        </div>
-        <ol class="kev-list" id="kevList" aria-live="polite">
-          <li class="tw-empty">Loading…</li>
-        </ol>
-        <div class="tw-advice">
-          <h3>What to do about it</h3>
-          <p>At home: turn on automatic updates for your phone, computer, browser and router. Most of these flaws already have a fix: the attacks work on devices that haven't installed it yet.</p>
-          <p>At work: check each product against your asset list, patch internet-facing systems first, and hunt for signs of compromise on anything that was exposed before you patched. CISA's entry for each flaw links to the vendor's advice.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- DATA HEALTH -->
-    <section class="section section-tight" aria-labelledby="health-title">
-      <div class="container">
-        <h2 class="dash-card-title" id="health-title">Data health</h2>
-        <ul class="health" id="health"><li class="tw-empty">Loading…</li></ul>
-        <details class="tw-note">
-          <summary>Which news sources answered?</summary>
+        <details class="tw-fold">
+          <summary><span>Data health: <span class="tw-health-sum" id="healthSum">checking…</span></span></summary>
+          <ul class="health" id="health"><li class="tw-empty">Loading…</li></ul>
+          <h3 class="tw-list-head tw-srcs-head">News sources</h3>
           <ul class="tw-srcs" id="twSources"><li class="tw-empty">Loading…</li></ul>
         </details>
-      </div>
-    </section>
-
-    <section class="section section-tight">
-      <div class="container">
         <p class="source tw-sources">Sources: headlines and links from the <a href="https://www.ncsc.gov.uk/information/rss-feeds" target="_blank" rel="noopener">NCSC</a>, <a href="https://www.cisa.gov/news-events/cybersecurity-advisories" target="_blank" rel="noopener">CISA</a> and the newsrooms named above, each linked to the original. Attack and outage data from <a href="https://radar.cloudflare.com/security" target="_blank" rel="noopener">Cloudflare Radar</a>, licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Vulnerabilities from the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA Known Exploited Vulnerabilities catalogue</a>. Our server fetches everything on a schedule, so your browser never contacts these sources. Map shapes from Natural Earth.</p>
       </div>
     </section>

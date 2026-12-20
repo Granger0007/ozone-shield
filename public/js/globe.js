@@ -106,6 +106,7 @@
 
   function draw(now) {
     ctx.clearRect(0, 0, W, H);
+    if (R <= 0) return; // hidden (a closed tab): nothing to draw until it has a size
     // Atmosphere and disc
     var g = ctx.createRadialGradient(W / 2, H / 2, R * 0.85, W / 2, H / 2, R * 1.12);
     g.addColorStop(0, 'rgba(124,196,255,0.10)'); g.addColorStop(1, 'rgba(124,196,255,0)');
@@ -330,7 +331,10 @@
   };
 
   size(); draw(performance.now());
-  window.addEventListener('resize', function () { size(); draw(performance.now()); if (picked) showTip(picked); });
+  // Threat Watch keeps the globe in a tab, so it can start hidden at zero size: redraw whenever its box changes.
+  function resized() { size(); draw(performance.now()); if (picked) showTip(picked); }
+  if ('ResizeObserver' in window) new ResizeObserver(resized).observe(canvas);
+  else window.addEventListener('resize', resized);
   if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; update(); }).observe(canvas);
   else { visible = true; update(); }
   document.addEventListener('visibilitychange', update);
