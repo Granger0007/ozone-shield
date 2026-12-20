@@ -41,7 +41,7 @@ import { fetchNews, NEWS_SOURCES } from './news.js';
 // compressed). Measured at ~1 ms of CPU to read; see kevStats.
 const KEV_BYTES = 240 * 1024;
 const STATS_WEEKS = 13;
-const KEV_LATEST = 12;
+const KEV_LATEST = 40; // enough for a normal week of additions, for the morning brief
 const RADAR = 'https://api.cloudflare.com/client/v4/radar';
 const RADAR_RANGE = '7d';
 const OUTAGES_MAX = 20;
@@ -65,6 +65,16 @@ function json(body, status, extra) {
 
 /* ---------- checking outside values ---------- */
 const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
+// Like text(), but a cut lands between words and is marked with an ellipsis.
+const clip = (v, max) => {
+  const t = text(v, 100000);
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1), sp = cut.lastIndexOf(' ');
+  let out = sp > max * 0.6 ? cut.slice(0, sp) : cut;
+  // Don't stop on a joining word ("...authentication and…").
+  for (let i = 0; i < 3; i++) out = out.replace(/\s+(and|or|the|a|an|to|of|via|in|on|for|with|by|before|after|that|which)$/i, '');
+  return out.replace(/[\s,;:.\-]+$/, '') + '…';
+};
 const cc = (v) => (typeof v === 'string' && /^[A-Z]{2}$/.test(v) ? v : null);
 const day = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 const pct = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n * 100) / 100 : null; };
@@ -172,6 +182,10 @@ export function kevFromText(src) {
     product: text(v.product, 80),
     name: text(v.vulnerabilityName, 160),
     added: day(v.dateAdded),
+    // The US federal deadline under BOD 26-04: 3 days for the most dangerous
+    // flaws (total control of a system), 14 days for most others.
+    due: day(v.dueDate),
+    about: clip(v.shortDescription, 240),
     ransomware: v.knownRansomwareCampaignUse === 'Known',
   })).filter((v) => v.cve && v.added);
   const count = Number(head(/"count":\s*(\d{1,6})/));
@@ -338,10 +352,21 @@ export async function refreshNews(env, now = Date.now()) {
   return snap;
 }
 
-/* ---------- the API ---------- */
+/* ---------- the API ----------
+   The snapshot only changes every 15 minutes, so each Worker instance keeps
+   the last copy it read for a minute. That keeps KV reads (100,000 a day on
+   the free plan) far below the limit even if someone hammers the endpoint. */
+const MEMO_MS = 60 * 1000;
+let memo = { body: null, at: 0 };
+export function _resetMemo() { memo = { body: null, at: 0 }; } // for tests
+
 async function threats(request, env, ctx) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'Method not allowed' }, 405, { Allow: 'GET, HEAD' });
-  const body = await env.THREATS.get(KEY);
+  let body = Date.now() - memo.at < MEMO_MS ? memo.body : null;
+  if (!body) {
+    body = await env.THREATS.get(KEY);
+    if (body) memo = { body, at: Date.now() };
+  }
   if (body) {
     return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: { ...JSON_HEADERS, 'Cache-Control': 'public, max-age=300' } });
   }

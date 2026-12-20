@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Threat Watch: cyber security news, exploited flaws and outages, live — OZONE Shield</title>
-  <meta name="description" content="A live cyber security dashboard: checked headlines from the NCSC, CISA and nine newsrooms, the flaws criminals are exploiting, and internet outages and attacks around the world. Refreshed every 30 minutes.">
+  <meta name="description" content="A live cyber security dashboard with a morning brief: which exploited flaws to patch first, checked headlines from the NCSC, CISA and nine newsrooms, and internet outages and attacks around the world. Refreshed every 30 minutes.">
   <link rel="canonical" href="https://ozone-shield.bbaranda055.workers.dev/live/">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -15,7 +15,7 @@
   <meta property="og:url" content="https://ozone-shield.bbaranda055.workers.dev/live/">
   <meta property="og:site_name" content="OZONE Shield">
   <meta property="og:title" content="Threat Watch: cyber security news, exploited flaws and outages, live — OZONE Shield">
-  <meta property="og:description" content="A live cyber security dashboard: checked headlines from the NCSC, CISA and nine newsrooms, the flaws criminals are exploiting, and internet outages and attacks around the world. Refreshed every 30 minutes.">
+  <meta property="og:description" content="A live cyber security dashboard with a morning brief: which exploited flaws to patch first, checked headlines from the NCSC, CISA and nine newsrooms, and internet outages and attacks around the world. Refreshed every 30 minutes.">
   <meta property="og:image" content="https://ozone-shield.bbaranda055.workers.dev/og-image.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -70,7 +70,7 @@
       <div class="container">
         <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Threat Watch · live</p>
         <h1 id="page-title">Cyber security,<br>right now.</h1>
-        <p class="lead">One page for what's happening: checked headlines from the UK's NCSC, the US CISA and nine security newsrooms, the flaws criminals are exploiting, internet outages and web attacks around the world.</p>
+        <p class="lead">One page for what's happening: checked headlines from the UK's NCSC, the US CISA and nine security newsrooms, the flaws criminals are exploiting, internet outages and web attacks around the world. Start with the morning brief.</p>
         <div class="tw-statusbar">
           <p class="tw-status" id="twStatus" role="status">Loading the latest data…</p>
           <button type="button" class="tw-refresh" id="twRefresh" aria-describedby="twAuto">
@@ -94,11 +94,82 @@
           <div><dt>Internet outages, 7 days</dt><dd id="pOutages">–</dd></div>
           <div><dt>Sources answering</dt><dd id="pSources">–</dd></div>
         </dl>
+        <nav class="tw-jump" aria-label="On this page">
+          <a href="#brief">Morning brief</a>
+          <a href="#world">World</a>
+          <a href="#top5">Top 5</a>
+          <a href="#newsroom">Newsroom</a>
+          <a href="#numbers">By the numbers</a>
+          <a href="#kev">Exploited flaws</a>
+        </nav>
+      </div>
+    </section>
+
+    <!-- MORNING BRIEF -->
+    <section class="section tw-brief" id="brief" aria-labelledby="brief-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Morning brief · <span id="briefDate"></span></p>
+          <h2 id="brief-title">What needs your attention today.</h2>
+          <p class="section-sub">Built from the same checked data as the rest of this page. <span id="briefNew"></span></p>
+        </div>
+        <div class="brief-bar">
+          <div class="brief-stack">
+            <form class="stack-form" id="stackForm" autocomplete="off">
+              <label for="stackInput">Your stack</label>
+              <div class="stack-row">
+                <input type="text" id="stackInput" list="stackSuggest" maxlength="40" placeholder="e.g. Fortinet, Cisco, Microsoft" spellcheck="false" aria-describedby="stackNote">
+                <button type="submit" class="stack-add">Add</button>
+              </div>
+              <datalist id="stackSuggest"></datalist>
+            </form>
+            <ul class="stack-chips" id="stackChips" aria-label="Vendors and products you watch"></ul>
+            <p class="stack-note" id="stackNote">Saved only in this browser. Anything that mentions them is marked <b>Your stack</b> across the page and goes to the top of Patch first.</p>
+            <p class="stack-msg" id="stackMsg" role="status"></p>
+          </div>
+          <div class="brief-actions">
+            <button type="button" class="btn btn-primary brief-copy" id="briefCopy">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+              Copy today's brief
+            </button>
+            <p class="brief-copied" id="briefCopied" role="status"></p>
+            <label class="visually-hidden" for="briefText">Today's brief as plain text</label>
+            <textarea class="brief-text" id="briefText" rows="10" readonly hidden></textarea>
+          </div>
+        </div>
+        <div class="brief-grid">
+          <article class="brief-card brief-patch" aria-labelledby="bp-title">
+            <h3 id="bp-title">Patch first</h3>
+            <p class="brief-why">Flaws CISA confirmed as exploited in the last 7 days, grouped by product. Soonest US federal deadline first; a 3-day deadline is CISA's most urgent tier.</p>
+            <ol class="brief-list" id="briefPatch"><li class="tw-empty">Loading…</li></ol>
+            <p class="brief-more" id="briefPatchMore"></p>
+          </article>
+          <article class="brief-card" aria-labelledby="bo-title">
+            <h3 id="bo-title">Official notices</h3>
+            <p class="brief-why">What the UK's NCSC and the US CISA published in the last 3 days.</p>
+            <ol class="brief-list" id="briefOfficial"><li class="tw-empty">Loading…</li></ol>
+          </article>
+          <article class="brief-card" aria-labelledby="be-title">
+            <h3 id="be-title">Exploitation in the news</h3>
+            <p class="brief-why">Stories in the last 3 days reporting attacks that use a flaw. Check the label: corroborated means two or more newsrooms reported it.</p>
+            <ol class="brief-list" id="briefExploit"><li class="tw-empty">Loading…</li></ol>
+          </article>
+        </div>
+        <div class="brief-dates-box">
+          <h3 class="brief-dates-title">Dates to plan around</h3>
+          <ul class="brief-dates" id="briefDates"></ul>
+        </div>
+        <details class="tw-note brief-method">
+          <summary>How the brief is put together</summary>
+          <p><b>Patch first</b> lists entries CISA added to its Known Exploited Vulnerabilities catalogue in the last 7 days, grouped by vendor and product. Under Binding Operational Directive 26-04, US federal agencies get 3 days to fix exploited flaws that give an attacker total control of a system, and 14 days for most others, so the deadline is a useful sign of how dangerous CISA thinks a flaw is. It's a US rule, but the flaws are being used against everyone.</p>
+          <p><b>Your stack</b> matches whole words in vendor names, product names and headlines. It lives in your browser's storage on this device and is never sent anywhere.</p>
+          <p><b>Dates</b>: Microsoft releases security updates on the second Tuesday of each month at 10:00 Pacific time, SAP holds its Security Patch Day the same day, and Oracle's Critical Patch Updates come out on the third Tuesday of January, April, July and October.</p>
+        </details>
       </div>
     </section>
 
     <!-- THE WORLD -->
-    <section class="section tw-world" aria-labelledby="world-title">
+    <section class="section tw-world" id="world" aria-labelledby="world-title">
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">Around the world</p>
@@ -143,7 +214,7 @@
     </section>
 
     <!-- TOP 5 STORIES -->
-    <section class="section tw-news" aria-labelledby="news-title">
+    <section class="section tw-news" id="top5" aria-labelledby="news-title">
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">For analysts · checked every 30 minutes</p>
@@ -155,7 +226,7 @@
     </section>
 
     <!-- NEWSROOM -->
-    <section class="section tw-room" aria-labelledby="room-title">
+    <section class="section tw-room" id="newsroom" aria-labelledby="room-title">
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">Newsroom</p>
@@ -195,7 +266,7 @@
     </section>
 
     <!-- AT A GLANCE -->
-    <section class="section dash" aria-labelledby="glance-title">
+    <section class="section dash" id="numbers" aria-labelledby="glance-title">
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">At a glance · from the CISA catalogue</p>
@@ -240,19 +311,20 @@
     </section>
 
     <!-- EXPLOITED NOW -->
-    <section class="section tw-kev" aria-labelledby="kev-title">
+    <section class="section tw-kev" id="kev" aria-labelledby="kev-title">
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">Exploited right now</p>
           <h2 id="kev-title">Flaws criminals are using today.</h2>
-          <p class="section-sub">The newest entries in the US Cybersecurity and Infrastructure Security Agency (CISA) catalogue of vulnerabilities confirmed as exploited in real attacks. <span id="kevTotal"></span></p>
+          <p class="section-sub">The newest entries in the US Cybersecurity and Infrastructure Security Agency (CISA) catalogue of vulnerabilities confirmed as exploited in real attacks, with the deadline CISA gives US federal agencies to fix each one. <span id="kevTotal"></span></p>
         </div>
         <ol class="kev-list" id="kevList" aria-live="polite">
           <li class="tw-empty">Loading…</li>
         </ol>
         <div class="tw-advice">
           <h3>What to do about it</h3>
-          <p>Turn on automatic updates for your phone, computer, browser and router. Most of these flaws already have a fix: the attacks work on devices that haven't installed it yet.</p>
+          <p>At home: turn on automatic updates for your phone, computer, browser and router. Most of these flaws already have a fix: the attacks work on devices that haven't installed it yet.</p>
+          <p>At work: check each product against your asset list, patch internet-facing systems first, and hunt for signs of compromise on anything that was exposed before you patched. CISA's entry for each flaw links to the vendor's advice.</p>
         </div>
       </div>
     </section>
@@ -328,6 +400,7 @@
   <script src="/js/countries.js"></script>
   <script src="/js/globe.js"></script>
   <script src="/js/dashboard.js"></script>
+  <script src="/js/brief.js"></script>
   <script src="/js/live.js"></script>
   <script src="/js/menu.js"></script>
   <script src="/js/site.js"></script>

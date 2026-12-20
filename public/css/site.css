@@ -1394,3 +1394,92 @@ kbd {
 .tw-srcs li span:last-child { color: var(--muted); }
 .tw-srcs .is-ok .h-icon { background: var(--safe); }
 .tw-srcs .is-down .h-icon { background: var(--caution); }
+
+/* =========================================================
+   Threat Watch: the morning brief
+   ========================================================= */
+.tw-jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.tw-jump a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 99px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: .88rem; font-weight: 700; text-decoration: none;
+  transition: border-color .2s, background-color .2s;
+}
+.tw-jump a:hover { border-color: var(--brand); background: var(--surface-2); }
+.tw-brief .section-head .eyebrow span { color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: none; }
+
+.brief-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 28px; align-items: start; margin-bottom: 22px; padding: 18px 20px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.stack-form label { display: block; font-weight: 800; margin-bottom: 6px; }
+.stack-row { display: flex; gap: 8px; max-width: 520px; }
+.stack-row input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--field); background: var(--input-bg); color: var(--ink); font: inherit; }
+.stack-row input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.stack-add { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
+.stack-add:hover { border-color: var(--brand); }
+.stack-chips { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.stack-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 2px 2px 12px; border-radius: 99px; background: #1d2a3a; border: 1px solid #2f4660; color: #a3d6ff; font-weight: 700; font-size: .88rem; }
+.stack-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 99px; background: transparent; color: inherit; font-size: 1.1rem; cursor: pointer; }
+.stack-x:hover { background: rgb(255 255 255 / 8%); }
+.stack-empty { color: var(--muted); font-size: .9rem; }
+.stack-note, .stack-msg { margin-top: 8px; color: var(--muted); font-size: .85rem; }
+.stack-msg:empty { display: none; }
+.brief-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 0; }
+.brief-copy { display: inline-flex; align-items: center; gap: 8px; }
+.brief-copy svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.brief-copied { color: var(--muted); font-size: .85rem; text-align: right; max-width: 280px; }
+.brief-copied:empty { display: none; }
+.brief-text { width: min(420px, 80vw); font-family: var(--mono); font-size: .78rem; padding: 10px; border-radius: 10px; border: 1px solid var(--field); background: var(--input-bg); color: var(--ink); }
+
+/* Patch first runs full width with its own grid; the two news columns sit below it. */
+.brief-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.brief-patch { grid-column: 1 / -1; }
+.brief-patch .brief-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: start; }
+.brief-card { padding: 18px 20px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.brief-card h3 { font-size: 1.15rem; }
+.brief-patch { border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
+.brief-why { margin-top: 4px; color: var(--muted); font-size: .88rem; }
+.brief-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.brief-item { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); min-width: 0; animation: rise .45s var(--ease-out) both; }
+.brief-item.is-stack { border-color: #4b6f94; box-shadow: inset 3px 0 0 #7cc4ff; }
+.brief-head { font-weight: 700; overflow-wrap: anywhere; }
+.brief-head a { color: var(--ink); text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px; }
+.brief-head a:hover { color: var(--brand); }
+.brief-due { font-size: .88rem; font-weight: 700; color: var(--ink); }
+.brief-due.is-soon { color: var(--caution); }
+.brief-about { color: var(--muted); font-size: .88rem; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.brief-cves { font-family: var(--mono); font-size: .76rem; color: var(--muted); overflow-wrap: anywhere; }
+.brief-cves a { color: var(--brand); }
+.brief-meta { color: var(--muted); font-size: .82rem; }
+.brief-more { margin-top: 10px; color: var(--muted); font-size: .85rem; }
+.brief-more:empty { display: none; }
+.tag-urgent { background: var(--caution-bg); color: var(--caution); border-color: transparent; }
+.tag-ransom { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
+.tag-stack { background: #1d2a3a; color: #a3d6ff; border-color: #2f4660; }
+.tag-new { background: var(--safe-bg); color: var(--safe); border-color: transparent; }
+
+.brief-dates-box { margin-top: 16px; padding: 16px 20px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.brief-dates-title { font-size: 1rem; }
+.brief-dates { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.brief-dates li { display: grid; grid-template-columns: 9.5em 7em minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }
+.brief-when { font-family: var(--mono); font-size: .82rem; font-weight: 700; }
+.brief-in { color: var(--muted); font-size: .85rem; }
+.brief-what { overflow-wrap: anywhere; }
+.brief-method { margin-top: 14px; }
+
+/* Your stack and New, marked in the rest of the page too */
+.news-item.is-stack, .room-item.is-stack, .kev-item.is-stack { border-color: #4b6f94; box-shadow: inset 3px 0 0 #7cc4ff; }
+.kev-due { font-size: .88rem; font-weight: 700; }
+.kev-due.is-soon { color: var(--caution); }
+.kev-about { color: var(--muted); font-size: .9rem; display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.kev-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+@media (max-width: 720px) {
+  .brief-grid { grid-template-columns: minmax(0, 1fr); }
+  .brief-bar { grid-template-columns: minmax(0, 1fr); }
+  .brief-actions { align-items: stretch; }
+  .brief-copied { text-align: left; max-width: none; }
+  .brief-text { width: 100%; }
+  .brief-dates li { grid-template-columns: minmax(0, 1fr) auto; }
+  .brief-what { grid-column: 1 / -1; }
+  .brief-about { -webkit-line-clamp: 2; line-clamp: 2; }
+}
+.kev-links { font-size: .85rem; color: var(--muted); }
+.kev-links a { color: var(--brand); }
