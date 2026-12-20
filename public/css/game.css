@@ -48,8 +48,8 @@
 .rules b { min-width: 4.2rem; font-size: 1.5rem; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .rules span { color: var(--ink); }
 .start .btn-primary { margin-top: 22px; }
-@media (min-width: 900px) {
-  .start { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px; }
+@media (min-width: 740px) {
+  .start { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(28px, 4.5vw, 56px); }
   .start .btn-primary { width: auto; }
 }
 
@@ -116,8 +116,8 @@
 .note.revealed { border-left-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 .note b { color: var(--danger); }
 
-/* Desktop: message left, answers and feedback right */
-@media (min-width: 960px) {
+/* Tablets and desktop: message left, answers and feedback right */
+@media (min-width: 740px) {
   #roundScreen:not([hidden]) {
     display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 32px; align-items: start;
     grid-template-areas: "top top" "timer timer" "context context" "phone choices" "phone feedback";
