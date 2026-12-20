@@ -1459,7 +1459,7 @@ kbd {
 .tw-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brand); }
 .tw-tab:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: 6px; }
 
-.tw-panel { padding-block: clamp(28px, 4vw, 48px) clamp(40px, 6vw, 72px); scroll-margin-top: calc(var(--header-h) + 56px); }
+.tw-panel { padding-block: clamp(20px, 4vw, 48px) clamp(40px, 6vw, 72px); scroll-margin-top: calc(var(--header-h) + 56px); }
 .tw-panel:focus { outline: none; }
 .tw-panel:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .tw-h2 { font-size: clamp(1.4rem, 2.4vw, 1.75rem); font-weight: 800; letter-spacing: -0.02em; }
@@ -1475,7 +1475,7 @@ kbd {
 .glance > li + li { border-top: 1px solid var(--line); }
 .glance-row {
   display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 0 14px;
-  min-height: 64px; padding: 14px 16px 14px 18px; color: var(--ink); text-decoration: none;
+  min-height: 60px; padding: 12px 16px 12px 18px; color: var(--ink); text-decoration: none;
 }
 a.glance-row { transition: background-color .15s; }
 a.glance-row:hover { background: var(--surface-2); }
