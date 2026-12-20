@@ -91,8 +91,10 @@ flowchart LR
 
 What's on the page:
 
+- **Morning brief.** What an analyst needs first: **Patch first** groups the flaws CISA added to its exploited list in the last 7 days by product, soonest US federal deadline first (a 3-day deadline is CISA's most urgent tier under BOD 26-04). Beside it are the NCSC's and CISA's notices from the last 3 days, stories reporting exploitation, and the patch dates coming up (Microsoft and SAP on the second Tuesday, Oracle's quarterly updates). **Your stack** is a watchlist of vendors and products kept only in the browser: anything that mentions them is marked across the page and moves to the top. Items newer than your last visit are marked **New**, and **Copy today's brief** gives a plain-text version to paste into a team chat or ticket.
 - **The world, right now.** A globe with the countries named in today's security headlines, internet outages Cloudflare's Radar team has confirmed in the last 7 days, and web attack flows. Point at a dot to see what it is, or pick a country from the list to see its stories.
 - **Top 5 and the newsroom.** Headlines from two agencies (the UK's NCSC and the US CISA) and nine newsrooms with their own reporters. Each story is labelled **Official**, **Corroborated** (two or more newsrooms) or **Single source**, and any CVE it names is checked against CISA's exploited list. The top 5 favours official, corroborated and actively exploited stories, and no outlet can take more than two places. The newsroom lists everything from the last three days, with topic filters and search.
+- **Flaws criminals are using today.** The 20 newest KEV entries with CISA's short description, the federal deadline and links to the CISA entry and NVD.
 - **Exploitation, by the numbers.** Flaws CISA added to its Known Exploited Vulnerabilities catalogue in the last 7 and 30 days, known ransomware use, a 13-week chart and the most-hit vendors. The Worker reads the newest ~240 KB of the catalogue (about 13 weeks), so weeks the file doesn't reach show as "no data", never zero.
 - **Data health.** When each source last answered, and which news feeds didn't.
 

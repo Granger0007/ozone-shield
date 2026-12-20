@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import worker, { kevObjects, kevFromText, radarFrom, outagesFrom, refresh } from '../index.js';
+import worker, { kevObjects, kevFromText, radarFrom, outagesFrom, refresh, _resetMemo } from '../index.js';
 
 // The first 48 KB of the real CISA KEV file (catalogue 2026.11.20), cut mid-entry.
 const head = readFileSync(new URL('./kev-head.json', import.meta.url), 'utf8');
@@ -11,10 +11,29 @@ test('reads the newest KEV entries from a cut-off file', () => {
   const kev = kevFromText(head);
   assert.equal(kev.version, '2026.11.20');
   assert.equal(kev.count, 1790);
-  assert.equal(kev.latest.length, 12);
+  assert.equal(kev.latest.length, 26); // every complete entry in the cut-off file (the cap is 40)
   assert.equal(kev.latest[0].cve, 'CVE-2026-129448');
   assert.equal(kev.latest[0].vendor, 'Apache');
   assert.match(kev.latest[0].added, /^\d{4}-\d{2}-\d{2}$/);
+  // The federal deadline and CISA's own short description come through, trimmed.
+  assert.equal(kev.latest[0].due, '2026-11-23');
+  assert.ok(kev.latest[0].about.startsWith('Apache Roller contains a deserialization'));
+  assert.ok(kev.latest.every((v) => v.about.length <= 240));
+  // A long description is cut between words and marked, never mid-word.
+  const long = kev.latest.find((v) => v.about.endsWith('…'));
+  assert.ok(long, 'the fixture has at least one long description');
+  assert.match(long.about, /[A-Za-z0-9)]…$/);
+  assert.ok(!/\s…$/.test(long.about));
+  assert.ok(kev.latest.every((v) => v.due === null || /^\d{4}-\d{2}-\d{2}$/.test(v.due)));
+});
+
+test('a malformed KEV deadline is dropped, not passed on', () => {
+  const src = JSON.stringify({ count: 1, vulnerabilities: [
+    { cveID: 'CVE-2026-1111', dateAdded: '2026-01-01', dueDate: 'soon<script>', shortDescription: 'x\u0000y' },
+  ] });
+  const v = kevFromText(src).latest[0];
+  assert.equal(v.due, null);
+  assert.equal(v.about, 'x y');
 });
 
 test('skips the entry that was cut off and copes with braces inside strings', () => {
@@ -76,6 +95,7 @@ test('refresh keeps the last good data when a source fails', async () => {
 });
 
 test('API: serves the snapshot, refuses writes, 404s other paths', async () => {
+  _resetMemo();
   const env = { THREATS: memKV(), ASSETS: { fetch: () => new Response('asset') } };
   const ctx = { waitUntil() {} };
   await env.THREATS.put('threats', '{"generated":"x"}');
@@ -89,7 +109,21 @@ test('API: serves the snapshot, refuses writes, 404s other paths', async () => {
   assert.equal(res.status, 404);
 });
 
+test('API: keeps its copy for a minute, so a flood of requests costs one KV read', async () => {
+  _resetMemo();
+  const kv = memKV(); let reads = 0;
+  const env = { THREATS: { get: (k, t) => { reads++; return kv.get(k, t); }, put: kv.put } };
+  await kv.put('threats', '{"generated":"y"}');
+  for (let i = 0; i < 50; i++) {
+    const res = await worker.fetch(new Request('https://s/api/threats'), env, { waitUntil() {} });
+    assert.equal(await res.text(), '{"generated":"y"}');
+  }
+  assert.equal(reads, 1);
+  _resetMemo();
+});
+
 test('API: before the first refresh it says "warming" and starts only one refresh', async () => {
+  _resetMemo();
   const env = { THREATS: memKV() };
   let started = 0;
   const ctx = { waitUntil(p) { started++; p.catch(() => {}); } };
@@ -111,7 +145,7 @@ test('falls back to the GitHub mirror when cisa.gov refuses', async () => {
   try {
     const snap = await refresh(env);
     assert.deepEqual(asked, ['www.cisa.gov', 'raw.githubusercontent.com']);
-    assert.equal(snap.kev.latest.length, 12);
+    assert.equal(snap.kev.latest.length, 26);
     assert.equal(snap.problems.kev, undefined);
   } finally { globalThis.fetch = real; }
 });
@@ -128,7 +162,7 @@ test('reads a compressed download as a stream, and keeps what arrived before a b
   };
   try {
     const snap = await refresh(env);
-    assert.equal(snap.kev.latest.length, 12);
+    assert.equal(snap.kev.latest.length, 26);
     assert.equal(snap.problems.kev, undefined);
     assert.equal(sent[0].Range, undefined); // no byte range: it breaks compressed replies
   } finally { globalThis.fetch = real; }

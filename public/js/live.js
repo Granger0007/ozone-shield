@@ -1,8 +1,9 @@
 /* OZONE Shield: Threat Watch. Loads the snapshot our own server keeps
    (/api/threats, refreshed on a schedule from the NCSC, CISA, security
    newsrooms and Cloudflare Radar), and builds the dashboard from it: the
-   pulse figures, the globe and its lists, the top 5, the newsroom with its
-   filters, and the CISA list. Reloads itself every 5 minutes while open.
+   pulse figures, the morning brief (brief.js), the globe and its lists, the
+   top 5, the newsroom with its filters, and the CISA list. Reloads itself
+   every 5 minutes while open.
    Every value is written with textContent, never as HTML. */
 (function () {
   'use strict';
@@ -53,6 +54,9 @@
     return d === 1 ? 'yesterday' : d + ' days ago';
   }
   function outletName(id) { return OUTLETS[id] || id; }
+  // "Your stack" and "New" come from the morning brief (brief.js), if it loaded.
+  var B = window.OzoneBrief || { stackHit: function () { return null; }, isNew: function () { return false; }, isNewDay: function () { return false; } };
+  function storyStack(s) { return B.stackHit(s.title); }
   function num(n) { return Number(n).toLocaleString('en-GB'); }
 
   /* ---------- clocks ---------- */
@@ -73,6 +77,9 @@
   }
   function storyTags(s, withPlaces) {
     var tags = el('p', 'news-tags');
+    var hit = storyStack(s);
+    if (hit) tags.appendChild(el('span', 'tag tag-stack', 'Your stack: ' + hit));
+    if (B.isNew(s.latest || s.date)) tags.appendChild(el('span', 'tag tag-new', 'New'));
     tags.appendChild(checkTag(s));
     (s.inKev || []).forEach(function (c) { tags.appendChild(el('span', 'tag tag-kev', c + ' · exploited (CISA)')); });
     if (s.exploited && !(s.inKev || []).length) tags.appendChild(el('span', 'tag tag-exp', 'Exploitation reported'));
@@ -119,7 +126,7 @@
     var ok = (n.sources || []).filter(function (s) { return s.ok; }).length;
     $('newsMeta').textContent = 'Ranked from ' + ok + ' of ' + (n.sources || []).length + ' sources' + (at ? ', last checked ' + when(at) : '') + '. Each headline links to the original.';
     n.top.forEach(function (s, i) {
-      var li = el('li', 'news-item' + (i === 0 ? ' is-lead' : ''));
+      var li = el('li', 'news-item' + (i === 0 ? ' is-lead' : '') + (storyStack(s) ? ' is-stack' : ''));
       li.appendChild(el('span', 'news-rank', String(i + 1))).setAttribute('aria-hidden', 'true');
       var body = el('div', 'news-body');
       body.appendChild(headline(s, 'h3', 'news-title'));
@@ -151,7 +158,7 @@
     $('roomCount').textContent = shown.length === feed.length ? feed.length + ' stories' : 'Showing ' + shown.length + ' of ' + feed.length + ' stories';
     if (!shown.length) { list.appendChild(el('li', 'tw-empty', 'Nothing matches. Try another topic or search.')); return; }
     shown.forEach(function (s) {
-      var li = el('li', 'room-item');
+      var li = el('li', 'room-item' + (storyStack(s) ? ' is-stack' : ''));
       var meta = el('p', 'room-meta');
       var t = el('time', 'room-time', ago(s.latest || s.date));
       t.dateTime = s.latest || s.date; t.title = when(s.latest || s.date);
@@ -356,8 +363,10 @@
     list.textContent = '';
     if (!k || !k.latest || !k.latest.length) { list.appendChild(el('li', 'tw-empty', 'Not available yet')); return false; }
     if (k.count) $('kevTotal').textContent = k.count.toLocaleString('en-GB') + ' flaws are in the catalogue so far.';
-    k.latest.forEach(function (v) {
-      var li = el('li', 'kev-item' + (v.ransomware ? ' is-ransom' : ''));
+    var today = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
+    k.latest.slice(0, 20).forEach(function (v) {
+      var hit = B.stackHit(v.vendor + ' ' + v.product + ' ' + v.name);
+      var li = el('li', 'kev-item' + (v.ransomware ? ' is-ransom' : '') + (hit ? ' is-stack' : ''));
       var top = el('p', 'kev-top');
       top.appendChild(link(v.cve, 'https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(v.cve), 'kev-cve'));
       var d = new Date(v.added + 'T00:00:00Z');
@@ -365,9 +374,28 @@
       li.appendChild(top);
       li.appendChild(el('p', 'kev-what', [v.vendor, v.product].filter(Boolean).join(' · ')));
       li.appendChild(el('p', 'kev-name', v.name));
-      if (v.ransomware) li.appendChild(el('span', 'kev-tag', 'Used by ransomware gangs'));
+      if (v.about) li.appendChild(el('p', 'kev-about', v.about));
+      if (v.due) {
+        var dueAt = Date.parse(v.due + 'T00:00:00Z'), days = Math.round((dueAt - today) / 864e5);
+        var tier = Math.round((dueAt - d) / 864e5);
+        var due = el('p', 'kev-due' + (days <= 1 ? ' is-soon' : ''), 'US federal deadline ' + fmtDay.format(new Date(dueAt)) +
+          (days < 0 ? ' (passed)' : days === 0 ? ' (today)' : days === 1 ? ' (tomorrow)' : ' (in ' + days + ' days)') +
+          (tier > 0 && tier <= 3 ? ' · 3-day tier' : ''));
+        li.appendChild(due);
+      }
+      var tags = el('p', 'kev-tags');
+      if (hit) tags.appendChild(el('span', 'tag tag-stack', 'Your stack: ' + hit));
+      if (B.isNewDay(v.added)) tags.appendChild(el('span', 'tag tag-new', 'New'));
+      if (v.ransomware) tags.appendChild(el('span', 'tag tag-ransom', 'Used by ransomware gangs'));
+      if (tags.childNodes.length) li.appendChild(tags);
+      var cisa = el('p', 'kev-links');
+      cisa.appendChild(link('CISA entry', 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=' + encodeURIComponent(v.cve)));
+      cisa.appendChild(document.createTextNode(' · '));
+      cisa.appendChild(link('NVD', 'https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(v.cve)));
+      li.appendChild(cisa);
       list.appendChild(li);
     });
+    if (k.latest.length > 20) list.appendChild(el('li', 'tw-empty', 'Showing the newest 20. The full catalogue is on CISA\'s site.'));
     return true;
   }
 
@@ -400,9 +428,12 @@
   }
 
   /* ---------- putting it together ---------- */
+  var lastSnap = null;
   function show(snap) {
+    lastSnap = snap;
     OUTLETS = {};
     ((snap.news && snap.news.sources) || []).forEach(function (s) { OUTLETS[s.id] = s.name; });
+    if (window.OzoneBrief) window.OzoneBrief.render(snap, outletName);
     if (window.OzoneDash) window.OzoneDash.render(snap);
     pulse(snap);
     feed = (snap.news && snap.news.feed) || (snap.news && snap.news.top) || [];
@@ -446,9 +477,12 @@
         if (lastLoad) { status.textContent = "Couldn't refresh just now. Showing the data from " + fmtTime.format(new Date(lastLoad)) + '.'; return; }
         status.textContent = "Couldn't load the latest data. Try again in a few minutes.";
         bars($('twOrigins'), null); bars($('twTargets'), null); kev(null); topFive(null); feed = []; room();
+        if (window.OzoneBrief) window.OzoneBrief.fail();
       });
   }
   load(0);
+  // Re-mark the page when the watchlist changes.
+  if (window.OzoneBrief) window.OzoneBrief.onChange(function () { if (lastSnap) show(lastSnap); });
 
   // Keep it current while the page is open, without polling a hidden tab.
   setInterval(function () { if (document.visibilityState === 'visible') load(0); }, REFRESH_MS);

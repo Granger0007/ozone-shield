@@ -121,6 +121,9 @@ test('finds countries named in a headline, and leaves out look-alikes', () => {
   assert.deepEqual(countriesIn('North Korean IT workers infiltrate US firms'), ['KP', 'US']);
   assert.deepEqual(countriesIn('Let us patch the Indiana and Georgia election systems'), []);
   assert.deepEqual(countriesIn('Scam compounds in Cambodia and Myanmar'), ['KH', 'MM']);
+  // CISA flags flaws used everywhere: naming it doesn't place a story in the US.
+  assert.deepEqual(countriesIn('Mitel details eight exploited MiCollab flaws as CISA sounds alarm'), []);
+  assert.deepEqual(countriesIn('FBI and CISA warn of Russian attacks on energy firms'), ['US', 'RU']);
   assert.deepEqual(countriesIn('South African bank warns customers'), ['ZA']);
 });
 

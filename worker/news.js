@@ -89,7 +89,9 @@ function atomLink(entry) {
 // "Northern Ireland" wins over "Ireland" and "South Africa" over "Africa".
 const PLACES = {
   GB: ['United Kingdom', 'UK', 'U.K.', 'Britain', 'British', 'England', 'Scotland', 'Scottish', 'Wales', 'Welsh', 'Northern Ireland', 'London', 'NHS', 'HMRC', 'Ofcom', 'National Crime Agency', 'Action Fraud', 'Report Fraud', 'Met Police'],
-  US: ['United States', 'US', 'U.S.', 'FBI', 'CISA', 'NSA', 'Pentagon', 'Washington', 'Justice Department', 'DOJ', 'White House', 'Congress'],
+  // CISA is left out on purpose: it comments on flaws everywhere, so "as CISA
+  // sounds the alarm" says nothing about where an attack happened.
+  US: ['United States', 'US', 'U.S.', 'FBI', 'NSA', 'Pentagon', 'Washington', 'Justice Department', 'DOJ', 'White House', 'Congress'],
   RU: ['Russia', 'Russian', 'Kremlin', 'Moscow'],
   CN: ['China', 'Chinese', 'Beijing', 'PRC'],
   KP: ['North Korea', 'North Korean', 'DPRK', 'Pyongyang'],
