@@ -121,9 +121,10 @@
 @media (min-width: 740px) {
   #roundScreen:not([hidden]) {
     display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 32px; align-items: start;
-    grid-template-areas: "top top" "timer timer" "context context" "phone choices" "phone feedback";
+    grid-template-areas: "top top" "meters meters" "timer timer" "context context" "phone choices" "phone feedback";
   }
   .round-top { grid-area: top; }
+  .meters { grid-area: meters; }
   .timer { grid-area: timer; }
   .context { grid-area: context; }
   .phone { grid-area: phone; padding: 26px; }

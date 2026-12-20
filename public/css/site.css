@@ -1073,7 +1073,8 @@ kbd {
   width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center;
   font-weight: 800; font-size: 0.95rem; color: var(--caution); border: 2px solid var(--caution); background: var(--surface);
 }
-@media (min-width: 720px) { .help-steps { grid-template-columns: repeat(3, 1fr); gap: 24px; } }
+/* three columns only once each has room for its sentences; iPads in portrait keep them stacked */
+@media (min-width: 900px) { .help-steps { grid-template-columns: repeat(3, 1fr); gap: 24px; } }
 
 /* Fraud in numbers */
 .stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
