@@ -1,23 +1,22 @@
-/* OZONE Shield: the morning brief on Threat Watch.
+/* OZONE Shield: the patch list on Threat Watch.
    Turns the same snapshot the rest of the page uses into what an analyst
    needs first thing: which exploited flaws to patch first (soonest US federal
-   deadline first), what the NCSC and CISA have said, which stories report
-   exploitation, and the patch dates coming up. Adds a "your stack" watchlist
-   and "new since your last visit" markers, both kept only in this browser,
-   and a plain-text copy of the brief to paste into a team chat.
+   deadline first) and the patch dates coming up. Adds a "your stack"
+   watchlist and "new since your last visit" markers, both kept only in this
+   browser, and a plain-text copy of the morning brief (patch list, NCSC and
+   CISA notices, exploitation in the news, top stories) for a team chat.
    Every value is written with textContent, never as HTML. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  if (!$('brief')) return;
+  if (!$('briefPatch')) return;
 
   var STORE_KEY = 'ozone.threatWatch.v1';
-  var MAX_TERMS = 12, MAX_TERM = 40, DAY = 864e5;
+  var MAX_TERMS = 12, MAX_TERM = 40, DAY = 864e5, PATCH_SHOWN = 6;
   var PAGE = 'https://ozone-shield.bbaranda055.workers.dev/live/';
   var fmtDate = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' });
   var fmtDay = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   var fmtStamp = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London', timeZoneName: 'short' });
-  var KIND = { advisory: 'Advisory', alert: 'Alert', ics: 'ICS advisory', news: 'News', blog: 'Blog', report: 'Report', guidance: 'Guidance', collection: 'Guidance', information: 'Information' };
 
   function el(tag, cls, txt) {
     var n = document.createElement(tag);
@@ -33,15 +32,6 @@
     if (!u) return el('span', cls, text);
     var a = el('a', cls, text); a.href = u; a.target = '_blank'; a.rel = 'noopener';
     return a;
-  }
-  function ago(iso) {
-    var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
-    if (!(m >= 0)) return '';
-    if (m < 60) return m <= 1 ? 'just now' : m + ' min ago';
-    var h = Math.round(m / 60);
-    if (h < 24) return h === 1 ? '1 hour ago' : h + ' hours ago';
-    var d = Math.round(h / 24);
-    return d === 1 ? 'yesterday' : d + ' days ago';
   }
 
   /* ---------- saved in this browser only ---------- */
@@ -195,40 +185,50 @@
 
   function tag(cls, text) { return el('span', 'tag ' + cls, text); }
 
+  var showAll = false;
+  function patchItem(g) {
+    var li = el('li', 'brief-item' + (g.stack ? ' is-stack' : ''));
+    var head = el('p', 'brief-head');
+    head.appendChild(el('b', null, [g.vendor, g.product].filter(Boolean).join(' ')));
+    li.appendChild(head);
+    if (g.due) li.appendChild(el('p', 'brief-due' + (/passed|yesterday|today|tomorrow/.test(dueText(g.due)) ? ' is-soon' : ''), 'US deadline ' + fmtDay.format(new Date(g.due + 'T00:00:00Z')) + ' (' + dueText(g.due).replace(/^due /, '') + ')'));
+    var tags = el('p', 'news-tags');
+    if (g.stack) tags.appendChild(tag('tag-stack', 'Your stack'));
+    if (g.fresh) tags.appendChild(tag('tag-new', 'New'));
+    if (g.urgent) tags.appendChild(tag('tag-urgent', 'Most urgent tier'));
+    if (g.ransomware) tags.appendChild(tag('tag-ransom', 'Used by ransomware'));
+    if (tags.childNodes.length) li.appendChild(tags);
+    if (g.about) li.appendChild(el('p', 'brief-about', g.about));
+    var cves = el('p', 'brief-cves');
+    g.cves.slice(0, 3).forEach(function (c, i) {
+      if (i) cves.appendChild(document.createTextNode(' · '));
+      cves.appendChild(link(c, 'https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(c)));
+    });
+    if (g.cves.length > 3) cves.appendChild(document.createTextNode(' + ' + (g.cves.length - 3) + ' more'));
+    li.appendChild(cves);
+    return li;
+  }
   function renderPatch(p) {
-    var ol = $('briefPatch');
+    var ol = $('briefPatch'), all = $('briefPatchAll');
     ol.textContent = '';
     $('briefPatchMore').textContent = '';
-    if (!p.groups.length) { ol.appendChild(el('li', 'tw-empty', 'No new entries in the last 7 days.')); return; }
-    p.groups.slice(0, 6).forEach(function (g) {
-      var li = el('li', 'brief-item' + (g.stack ? ' is-stack' : ''));
-      var head = el('p', 'brief-head');
-      head.appendChild(el('b', null, [g.vendor, g.product].filter(Boolean).join(' ')));
-      li.appendChild(head);
-      var tags = el('p', 'news-tags');
-      tags.appendChild(tag('tag-kev', g.cves.length === 1 ? '1 flaw' : g.cves.length + ' flaws'));
-      if (g.urgent) tags.appendChild(tag('tag-urgent', '3-day deadline'));
-      if (g.ransomware) tags.appendChild(tag('tag-ransom', 'Used by ransomware'));
-      if (g.stack) tags.appendChild(tag('tag-stack', 'Your stack: ' + g.stack));
-      if (g.fresh) tags.appendChild(tag('tag-new', 'New'));
-      li.appendChild(tags);
-      if (g.due) li.appendChild(el('p', 'brief-due' + (/passed|yesterday|today|tomorrow/.test(dueText(g.due)) ? ' is-soon' : ''), 'US federal deadline ' + fmtDay.format(new Date(g.due + 'T00:00:00Z')) + ', ' + dueText(g.due)));
-      if (g.about) li.appendChild(el('p', 'brief-about', g.about));
-      var cves = el('p', 'brief-cves');
-      g.cves.slice(0, 3).forEach(function (c, i) {
-        if (i) cves.appendChild(document.createTextNode(' · '));
-        cves.appendChild(link(c, 'https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(c)));
-      });
-      if (g.cves.length > 3) cves.appendChild(document.createTextNode(' + ' + (g.cves.length - 3) + ' more'));
-      li.appendChild(cves);
-      ol.appendChild(li);
-    });
-    var more = p.groups.length - 6, missing = p.total - p.shown;
-    var bits = [];
-    if (more > 0) bits.push(more + ' more ' + (more === 1 ? 'product' : 'products') + ' in the full list below');
-    if (missing > 0) bits.push(missing + ' older additions this week are in CISA\'s catalogue');
-    if (bits.length) $('briefPatchMore').textContent = bits.join('. ') + '.';
+    all.hidden = true;
+    if (!p.groups.length) { ol.appendChild(el('li', 'tw-empty', 'Nothing new in the last 7 days.')); all.parentNode.hidden = true; return; }
+    var n = showAll ? p.groups.length : PATCH_SHOWN;
+    p.groups.slice(0, n).forEach(function (g) { ol.appendChild(patchItem(g)); });
+    var more = p.groups.length - PATCH_SHOWN, missing = p.total - p.shown;
+    if (more > 0) {
+      all.hidden = false;
+      all.textContent = showAll ? 'Show fewer' : 'Show all ' + p.groups.length + ' products';
+      all.setAttribute('aria-expanded', String(showAll));
+    }
+    if (missing > 0) $('briefPatchMore').textContent = missing + ' older additions this week are in CISA\'s catalogue.';
+    all.parentNode.hidden = all.hidden && !(missing > 0);
   }
+  $('briefPatchAll').addEventListener('click', function () {
+    showAll = !showAll;
+    if (lastPatch) renderPatch(lastPatch);
+  });
 
   function recentStories(snap, test) {
     var f = (snap.news && snap.news.feed) || [];
@@ -236,50 +236,13 @@
     return f.filter(function (s) { return now - Date.parse(s.latest || s.date) <= 3 * DAY && test(s); });
   }
 
-  function storyItem(s, outletName, extra) {
-    var li = el('li', 'brief-item' + (stackHit(s.title) ? ' is-stack' : ''));
-    var h = el('p', 'brief-head');
-    h.appendChild(link(s.title, s.link));
-    li.appendChild(h);
-    var tags = el('p', 'news-tags');
-    extra(tags);
-    var hit = stackHit(s.title);
-    if (hit) tags.appendChild(tag('tag-stack', 'Your stack: ' + hit));
-    if (isNew(s.latest || s.date)) tags.appendChild(tag('tag-new', 'New'));
-    li.appendChild(tags);
-    li.appendChild(el('p', 'brief-meta', outletName(s.source) + ' · ' + ago(s.latest || s.date)));
-    return li;
+  function officialList(snap) {
+    return recentStories(snap, function (s) { return s.check === 'official'; });
   }
-
-  function renderOfficial(snap, outletName) {
-    var ol = $('briefOfficial');
-    ol.textContent = '';
-    var list = recentStories(snap, function (s) { return s.check === 'official'; });
-    if (!list.length) { ol.appendChild(el('li', 'tw-empty', 'Nothing new from the NCSC or CISA in the last 3 days.')); return list; }
-    list.slice(0, 6).forEach(function (s) {
-      ol.appendChild(storyItem(s, outletName, function (tags) {
-        tags.appendChild(tag('chk chk-official', KIND[s.kind] || 'Official'));
-        (s.inKev || []).slice(0, 2).forEach(function (c) { tags.appendChild(tag('tag-kev', c + ' · exploited')); });
-      }));
-    });
-    return list;
-  }
-
-  function renderExploit(snap, outletName, official) {
-    var ol = $('briefExploit');
-    ol.textContent = '';
-    // Official notices are already listed beside this, so each story appears once.
-    var shown = (official || []).slice(0, 6).map(function (s) { return s.link; });
-    var list = recentStories(snap, function (s) { return (s.exploited || (s.inKev || []).length) && shown.indexOf(s.link) === -1; });
-    if (!list.length) { ol.appendChild(el('li', 'tw-empty', shown.length ? 'No other stories reporting exploitation in the last 3 days.' : 'No stories reporting exploitation in the last 3 days.')); return list; }
-    list.slice(0, 6).forEach(function (s) {
-      ol.appendChild(storyItem(s, outletName, function (tags) {
-        var c = el('span', 'chk chk-' + s.check, s.check === 'corroborated' && s.outlets ? 'Corroborated · ' + s.outlets.length + ' outlets' : s.check === 'official' ? 'Official' : 'Single source');
-        tags.appendChild(c);
-        (s.inKev || []).slice(0, 2).forEach(function (cv) { tags.appendChild(tag('tag-kev', cv + ' · in CISA\'s list')); });
-      }));
-    });
-    return list;
+  // Official notices are listed first in the copied brief, so each story appears once.
+  function exploitList(snap, official) {
+    var shown = official.slice(0, 6).map(function (s) { return s.link; });
+    return recentStories(snap, function (s) { return (s.exploited || (s.inKev || []).length) && shown.indexOf(s.link) === -1; });
   }
 
   function renderDates(p) {
@@ -295,7 +258,7 @@
     });
     Object.keys(dues).sort().forEach(function (d) {
       var t = Date.parse(d + 'T00:00:00Z');
-      rows.push({ t: t, what: 'US federal deadline: ' + dues[d].slice(0, 3).join(', ') + (dues[d].length > 3 ? ' and ' + (dues[d].length - 3) + ' more' : '') });
+        rows.push({ t: t, what: 'US deadline: ' + dues[d].slice(0, 3).join(', ') + (dues[d].length > 3 ? ' and ' + (dues[d].length - 3) + ' more' : '') });
     });
     var pt = nextPatchTuesday(now);
     if (pt) rows.push({ t: pt, what: 'Patch Tuesday: Microsoft (10:00 Pacific, about 18:00 UK) and SAP Security Patch Day' });
@@ -374,24 +337,21 @@
 
   /* ---------- the public hooks used by live.js ---------- */
   var outletName = function (id) { return id; };
+  var lastPatch = null, lastInfo = null;
   function render(snap, nameOf) {
     if (nameOf) outletName = nameOf;
     var p = patchGroups(snap);
+    lastPatch = p;
     renderPatch(p);
-    var official = renderOfficial(snap, outletName);
-    var exploit = renderExploit(snap, outletName, official);
+    var official = officialList(snap);
+    var exploit = exploitList(snap, official);
     var dates = renderDates(p);
-    $('briefDate').textContent = fmtDate.format(new Date());
     var newCount = 0;
-    if (since) {
-      ((snap.news && snap.news.feed) || []).forEach(function (s) { if (isNew(s.latest || s.date)) newCount++; });
-      $('briefNew').textContent = newCount ? newCount + (newCount === 1 ? ' story is' : ' stories are') + ' new since your last visit (' + fmtStamp.format(new Date(since)) + '), marked New.'
-        : 'Nothing new since your last visit (' + fmtStamp.format(new Date(since)) + ').';
-    } else {
-      $('briefNew').textContent = 'From your next visit, anything new since this one will be marked New.';
-    }
+    if (since) ((snap.news && snap.news.feed) || []).forEach(function (s) { if (isNew(s.latest || s.date)) newCount++; });
     lastText = briefText(snap, p, official, exploit, dates, outletName);
     if (!$('briefText').hidden) $('briefText').value = lastText;
+    lastInfo = { patch: p, official: official, newCount: newCount, since: since ? fmtStamp.format(new Date(since)) : null };
+    return lastInfo;
   }
 
   // Suggestions for the watchlist: the vendors in CISA's recent entries.
@@ -411,12 +371,12 @@
   }
 
   window.OzoneBrief = {
-    render: function (snap, nameOf) { suggest(snap); render(snap, nameOf); },
+    // Returns what the Today tab's summary needs: { patch, official, newCount, since }.
+    render: function (snap, nameOf) { suggest(snap); return render(snap, nameOf); },
     fail: function () {
-      ['briefPatch', 'briefOfficial', 'briefExploit'].forEach(function (id) {
-        var ol = $(id); ol.textContent = '';
-        ol.appendChild(el('li', 'tw-empty', "Couldn't load the data. Try Refresh in a few minutes."));
-      });
+      var ol = $('briefPatch'); ol.textContent = '';
+      ol.appendChild(el('li', 'tw-empty', "Couldn't load the data. Try Refresh in a few minutes."));
+      $('briefPatchAll').hidden = true;
     },
     stackHit: stackHit,
     isNew: isNew,
