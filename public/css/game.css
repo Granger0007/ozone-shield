@@ -48,8 +48,8 @@
 .rules b { min-width: 4.2rem; font-size: 1.5rem; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .rules span { color: var(--ink); }
 .start .btn-primary { margin-top: 22px; }
-@media (min-width: 900px) {
-  .start { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px; }
+@media (min-width: 740px) {
+  .start { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(28px, 4.5vw, 56px); }
   .start .btn-primary { width: auto; }
 }
 
@@ -70,12 +70,13 @@
 }
 .phone.enter { animation: cardIn .55s var(--ease-out) both; }
 @keyframes cardIn { from { opacity: 0; transform: translateX(28px) scale(.98); } to { opacity: 1; transform: none; } }
-.phone-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; min-width: 0; }
+.phone-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 14px; min-width: 0; }
 .channel {
   flex: none; font-family: var(--mono); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted);
 }
-.sender { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+/* the sender keeps room for a phone number; a long time line ("Voice note 0:21 ...") drops below instead of squeezing it */
+.sender { font-weight: 700; overflow-wrap: anywhere; min-width: 0; flex: 1 0 auto; max-width: 100%; }
 .bubble {
   background: var(--bg); border: 1px solid var(--line); border-radius: 18px 18px 18px 6px;
   padding: 16px 18px; font-size: 1.14rem; line-height: 1.65; overflow-wrap: anywhere;
@@ -116,13 +117,14 @@
 .note.revealed { border-left-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 .note b { color: var(--danger); }
 
-/* Desktop: message left, answers and feedback right */
-@media (min-width: 960px) {
+/* Tablets and desktop: message left, answers and feedback right */
+@media (min-width: 740px) {
   #roundScreen:not([hidden]) {
     display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 32px; align-items: start;
-    grid-template-areas: "top top" "timer timer" "context context" "phone choices" "phone feedback";
+    grid-template-areas: "top top" "meters meters" "timer timer" "context context" "phone choices" "phone feedback";
   }
   .round-top { grid-area: top; }
+  .meters { grid-area: meters; }
   .timer { grid-area: timer; }
   .context { grid-area: context; }
   .phone { grid-area: phone; padding: 26px; }
@@ -230,7 +232,7 @@
 .sender { font: inherit; font-weight: 700; color: var(--ink); background: none; border: 0; padding: 4px 6px; margin: -4px 0; border-radius: 8px; text-align: left; cursor: pointer; text-decoration: underline dotted 1px; text-underline-offset: 4px; }
 .sender:disabled { cursor: default; text-decoration: none; padding-inline: 0; }
 .sender:not(:disabled):hover { background: var(--surface-2); }
-.msg-time { margin-left: auto; flex: none; font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+.msg-time { margin-left: auto; flex: 0 1 auto; font-family: var(--mono); font-size: .72rem; color: var(--muted); text-align: right; }
 .from { margin: -4px 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-family: var(--mono); font-size: .8rem; color: var(--ink); overflow-wrap: anywhere; animation: rise .25s var(--ease-out) both; }
 .stranger { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--caution-bg); color: var(--caution); font-size: .88rem; font-weight: 700; text-align: center; }
 .subject { margin: 0 0 12px; font-weight: 800; font-size: 1.1rem; }
