@@ -73,7 +73,8 @@
     if (B.isNew(s.latest || s.date)) tags.appendChild(el('span', 'tag tag-new', 'New'));
     tags.appendChild(checkTag(s));
     var kevs = s.inKev || [];
-    if (kevs.length) tags.appendChild(el('span', 'tag tag-kev', 'Exploited · ' + kevs[0] + (kevs.length > 1 ? ' +' + (kevs.length - 1) : '')));
+    // the CVE is left off the label when the headline already names it
+    if (kevs.length) tags.appendChild(el('span', 'tag tag-kev', (s.title || '').indexOf(kevs[0]) >= 0 && kevs.length === 1 ? 'Exploited' : 'Exploited · ' + kevs[0] + (kevs.length > 1 ? ' +' + (kevs.length - 1) : '')));
     else if (s.exploited) tags.appendChild(el('span', 'tag tag-exp', 'Exploitation reported'));
     return tags;
   }
@@ -99,7 +100,7 @@
   }
 
   /* ---------- top 5 ---------- */
-  function topFive(n, at) {
+  function topFive(n) {
     var list = $('newsList');
     list.textContent = '';
     if (!n || !n.top || !n.top.length) {
@@ -107,8 +108,7 @@
       $('newsMeta').textContent = '';
       return;
     }
-    var ok = (n.sources || []).filter(function (s) { return s.ok; }).length;
-    $('newsMeta').textContent = 'Picked from ' + ok + ' of ' + (n.sources || []).length + ' sources' + (at ? ' at ' + fmtTime.format(new Date(at)) : '') + '. Tap a headline to read the original.';
+    $('newsMeta').textContent = 'Official and confirmed stories first. Tap a headline to read the original.';
     n.top.forEach(function (s, i) {
       var li = el('li', 'news-item' + (i === 0 ? ' is-lead' : '') + (storyStack(s) ? ' is-stack' : ''));
       li.appendChild(el('span', 'news-rank', String(i + 1))).setAttribute('aria-hidden', 'true');
@@ -373,21 +373,29 @@
   }
 
   /* ---------- Today: the summary at the top ---------- */
-  function glanceRow(kind, label, text, go) {
-    var li = el('li', 'glance-row glance-' + kind);
-    var body = el('div', 'glance-body');
-    body.appendChild(el('p', 'glance-label', label));
-    body.appendChild(el('p', 'glance-text', text));
-    li.appendChild(body);
+  // One row per subject: a bold line that says what's going on, one plain line under it,
+  // and the whole row opens the tab with the detail.
+  function glanceRow(kind, title, text, go) {
+    var li = el('li');
+    var row = el(go ? 'a' : 'div', 'glance-row glance-' + kind);
+    row.appendChild(el('span', 'glance-dot'));
+    var body = el('span', 'glance-body');
+    body.appendChild(el('span', 'glance-title', title));
+    if (text) body.appendChild(el('span', 'glance-text', text));
+    row.appendChild(body);
     if (go) {
-      var a = el('a', 'glance-go', go.text);
-      a.href = '#' + go.tab; a.setAttribute('data-tab', go.tab);
-      if (go.topic) a.setAttribute('data-topic', go.topic);
-      li.appendChild(a);
+      row.href = '#' + go.tab; row.setAttribute('data-tab', go.tab);
+      if (go.topic) row.setAttribute('data-topic', go.topic);
+      body.appendChild(el('span', 'visually-hidden', ' Open ' + go.text + '.'));
+      var chev = el('span', 'glance-chev', '›');
+      chev.setAttribute('aria-hidden', 'true');
+      row.appendChild(chev);
     }
+    li.appendChild(row);
     return li;
   }
   function listNames(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function glance(snap, info) {
     var ul = $('twGlance');
     ul.textContent = '';
@@ -396,53 +404,50 @@
     // 1. What to patch
     var p = info && info.patch;
     if (p) {
-      var text;
-      if (!p.total) text = 'No new exploited flaws confirmed in the last 7 days.';
+      if (!p.total) ul.appendChild(glanceRow('patch', 'No new flaws under attack this week', 'CISA hasn\'t confirmed any in the last 7 days.', { text: 'the patch list', tab: 'patch' }));
       else {
-        text = p.total + (p.total === 1 ? ' flaw was' : ' flaws were') + ' confirmed as exploited in real attacks in the last 7 days.';
+        var text = 'Confirmed by CISA in the last 7 days.';
         var soon = p.groups.filter(function (g) { return g.due && Date.parse(g.due + 'T00:00:00Z') >= today; })
           .sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
         if (soon.length) {
-          var first = soon.filter(function (g) { return g.due === soon[0].due; }).map(function (g) { return [g.vendor, g.product].filter(Boolean).join(' '); });
+          var first = soon.filter(function (g) { return g.due === soon[0].due; }).map(function (g) { return g.name; });
           var days = Math.round((Date.parse(soon[0].due + 'T00:00:00Z') - today) / 864e5);
           var urgent = first.slice(0, 2);
           if (first.length > 2) urgent.push(first.length - 2 + ' more');
-          text += ' Most urgent: ' + listNames(urgent) +
-            ', with a US deadline ' + (days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days') + '.';
+          text = 'Most urgent: ' + listNames(urgent) + ', US deadline ' + (days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days') + '.';
         }
         var mine = p.groups.filter(function (g) { return g.stack; }).length;
         if (mine) text += ' ' + mine + (mine === 1 ? ' matches' : ' match') + ' your stack.';
+        ul.appendChild(glanceRow('patch', plural(p.total, 'flaw', 'flaws') + ' attackers are using', text, { text: 'the patch list', tab: 'patch' }));
       }
-      ul.appendChild(glanceRow('patch', 'Patch now', text, { text: 'Patch list', tab: 'patch' }));
     }
 
     // 2. Official notices
     var off = (info && info.official) || [];
     if (snap.news) {
-      var latest = off.slice().sort(function (a, b) { return Date.parse(b.latest || b.date) - Date.parse(a.latest || a.date); })[0];
-      ul.appendChild(glanceRow('official', 'Official',
-        off.length ? off.length + (off.length === 1 ? ' notice' : ' notices') + ' from the NCSC and CISA in the last 3 days, the latest from ' + outletName(latest.source) + ' ' + ago(latest.latest || latest.date) + '.'
-          : 'Nothing new from the NCSC or CISA in the last 3 days.',
-        off.length ? { text: 'Read them', tab: 'news', topic: 'official' } : null));
+      if (off.length) {
+        var latest = off.slice().sort(function (a, b) { return Date.parse(b.latest || b.date) - Date.parse(a.latest || a.date); })[0];
+        ul.appendChild(glanceRow('official', plural(off.length, 'notice', 'notices') + ' from the NCSC and CISA',
+          'In the last 3 days. Latest from ' + outletName(latest.source) + ', ' + ago(latest.latest || latest.date) + '.',
+          { text: 'the official notices', tab: 'news', topic: 'official' }));
+      } else ul.appendChild(glanceRow('official', 'Nothing new from the NCSC or CISA', 'In the last 3 days.', null));
     }
 
     // 3. The news
     if (feed.length) {
       var ok = ((snap.news && snap.news.sources) || []).filter(function (x) { return x.ok; }).length;
-      var t = feed.length + ' stories from ' + ok + ' sources in the last 3 days.';
-      if (info && info.since) t += info.newCount ? ' ' + info.newCount + (info.newCount === 1 ? ' is' : ' are') + ' new since your last visit, marked New.' : ' Nothing new since your last visit.';
-      ul.appendChild(glanceRow('news', 'News', t, { text: 'All news', tab: 'news', topic: 'all' }));
+      var t = 'Checked headlines from the last 3 days.';
+      if (info && info.since) t += info.newCount ? ' ' + info.newCount + ' new since your last visit.' : ' Nothing new since your last visit.';
+      ul.appendChild(glanceRow('news', plural(feed.length, 'story', 'stories') + ' from ' + plural(ok, 'source', 'sources'), t, { text: 'all the news', tab: 'news', topic: 'all' }));
     }
 
     // 4. Around the world
     var ccs = Object.keys(world).filter(function (cc) { return world[cc].stories.length; })
       .sort(function (a, b) { return world[b].stories.length - world[a].stories.length; });
     if (ccs.length || outageList.length) {
-      var named = ccs.slice(0, 3).map(countryName);
-      if (ccs.length > 3) named.push(ccs.length - 3 + ' more');
-      var wt = ccs.length ? 'In the headlines: ' + listNames(named) + '.' : '';
-      if (outageList.length) wt += (wt ? ' ' : '') + outageList.length + (outageList.length === 1 ? ' internet outage' : ' internet outages') + ' in the last 7 days.';
-      ul.appendChild(glanceRow('world', 'Around the world', wt, { text: 'World map', tab: 'world' }));
+      var wt = ccs.length ? 'Most mentioned: ' + listNames(ccs.slice(0, 3).map(countryName)) + '.' : '';
+      if (outageList.length) wt += (wt ? ' ' : '') + plural(outageList.length, 'internet outage', 'internet outages') + ' in the last 7 days.';
+      ul.appendChild(glanceRow('world', ccs.length ? plural(ccs.length, 'country', 'countries') + ' in the news' : 'Internet outages', wt, { text: 'the world map', tab: 'world' }));
     }
     if (!ul.childNodes.length) ul.appendChild(el('li', 'tw-empty', 'Nothing to show yet.'));
   }
@@ -478,7 +483,7 @@
     var info = window.OzoneBrief ? window.OzoneBrief.render(snap, outletName) : null;
     if (window.OzoneDash) window.OzoneDash.render(snap);
     feed = (snap.news && snap.news.feed) || (snap.news && snap.news.top) || [];
-    topFive(snap.news, snap.newsAt);
+    topFive(snap.news);
     room();
     $('moreNews').textContent = feed.length ? 'See all ' + feed.length + ' stories' : 'See all the news';
     buildWorld(snap);

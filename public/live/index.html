@@ -70,7 +70,7 @@
       <div class="container">
         <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Threat Watch · live</p>
         <h1 id="page-title">Cyber security,<br>right now.</h1>
-        <p class="lead">What's happening today, in plain English. Every story links to the original, from the UK's NCSC, the US CISA and nine security newsrooms.</p>
+        <p class="lead">Today's security news in plain English, with every story linked to the original.</p>
         <div class="tw-statusbar">
           <p class="tw-status" id="twStatus" role="status">Loading the latest data…</p>
           <button type="button" class="tw-refresh" id="twRefresh" title="The page also updates itself every 5 minutes while it's open">
@@ -161,23 +161,27 @@
       <div class="container">
         <div class="tw-head">
           <h2 class="tw-h2" id="patch-title">Patch list</h2>
-          <p class="tw-sub">For IT and security teams: flaws that CISA, the US cyber agency, has confirmed are being used in real attacks. Soonest deadline first.</p>
+          <p class="tw-sub">For IT and security teams: flaws that CISA, the US cyber agency, has confirmed attackers are using. Soonest deadline first.</p>
         </div>
+
+        <h3 class="tw-h3" id="bp-title">Added this week</h3>
+        <ol class="brief-list" id="briefPatch" aria-labelledby="bp-title"><li class="tw-empty">Loading…</li></ol>
+        <p class="brief-more"><button type="button" class="tw-showall" id="briefPatchAll" hidden></button> <span id="briefPatchMore"></span></p>
 
         <div class="brief-bar">
           <form class="stack-form" id="stackForm" autocomplete="off">
-            <label for="stackInput">Your stack <span>(optional)</span></label>
+            <label for="stackInput">Watch your products <span>(optional)</span></label>
             <div class="stack-row">
               <input type="text" id="stackInput" list="stackSuggest" maxlength="40" placeholder="e.g. Fortinet, Cisco, Microsoft" spellcheck="false" aria-describedby="stackNote">
               <button type="submit" class="stack-add">Add</button>
             </div>
             <datalist id="stackSuggest"></datalist>
             <ul class="stack-chips" id="stackChips" aria-label="Vendors and products you watch"></ul>
-            <p class="stack-note" id="stackNote">Add the products you look after and they go to the top, marked <b>Your stack</b>. Saved only in this browser.</p>
+            <p class="stack-note" id="stackNote">They move to the top of the list, marked <b>Your stack</b>. Saved only in this browser.</p>
             <p class="stack-msg" id="stackMsg" role="status"></p>
           </form>
           <div class="brief-actions">
-            <button type="button" class="btn btn-primary brief-copy" id="briefCopy">
+            <button type="button" class="btn btn-secondary btn-sm brief-copy" id="briefCopy">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
               Copy today's brief
             </button>
@@ -186,10 +190,6 @@
             <textarea class="brief-text" id="briefText" rows="10" readonly hidden></textarea>
           </div>
         </div>
-
-        <h3 class="tw-h3" id="bp-title">Added this week</h3>
-        <ol class="brief-list" id="briefPatch" aria-labelledby="bp-title"><li class="tw-empty">Loading…</li></ol>
-        <p class="brief-more"><button type="button" class="tw-showall" id="briefPatchAll" hidden></button> <span id="briefPatchMore"></span></p>
 
         <h3 class="tw-h3" id="dates-title">Coming up</h3>
         <ul class="brief-dates" id="briefDates" aria-labelledby="dates-title"></ul>

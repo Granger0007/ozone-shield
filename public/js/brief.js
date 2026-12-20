@@ -154,6 +154,15 @@
   function inDays(t) { var d = Math.round((t - todayUtc()) / DAY); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days'; }
 
   /* ---------- building the brief ---------- */
+  // A name people recognise: "Synology DiskStation Manager (DSM)" becomes "Synology DSM",
+  // and a product that already starts with its vendor doesn't repeat it.
+  function shortName(vendor, product) {
+    vendor = vendor || ''; product = product || '';
+    var m = /^(.{12,})\s\(([A-Za-z0-9][A-Za-z0-9.+\-]{1,9})\)$/.exec(product);
+    if (m) product = m[2];
+    if (vendor && product.toLowerCase().indexOf(vendor.toLowerCase()) === 0) return product;
+    return [vendor, product].filter(Boolean).join(' ');
+  }
   function patchGroups(snap) {
     var k = snap.kev;
     if (!k || !k.latest) return { groups: [], total: 0, shown: 0 };
@@ -162,7 +171,7 @@
     var by = {};
     recent.forEach(function (v) {
       var key = (v.vendor + '|' + v.product).toLowerCase();
-      var g = by[key] || (by[key] = { vendor: v.vendor, product: v.product, cves: [], due: null, added: v.added, urgent: false, ransomware: false, about: v.about || v.name, stack: null, fresh: false });
+      var g = by[key] || (by[key] = { vendor: v.vendor, product: v.product, name: shortName(v.vendor, v.product), cves: [], due: null, added: v.added, urgent: false, ransomware: false, about: v.about || v.name, stack: null, fresh: false });
       g.cves.push(v.cve);
       if (v.due && (!g.due || v.due < g.due)) g.due = v.due;
       if (v.added > g.added) g.added = v.added;
@@ -189,13 +198,13 @@
   function patchItem(g) {
     var li = el('li', 'brief-item' + (g.stack ? ' is-stack' : ''));
     var head = el('p', 'brief-head');
-    head.appendChild(el('b', null, [g.vendor, g.product].filter(Boolean).join(' ')));
+    head.appendChild(el('b', null, g.name));
     li.appendChild(head);
     if (g.due) li.appendChild(el('p', 'brief-due' + (/passed|yesterday|today|tomorrow/.test(dueText(g.due)) ? ' is-soon' : ''), 'US deadline ' + fmtDay.format(new Date(g.due + 'T00:00:00Z')) + ' (' + dueText(g.due).replace(/^due /, '') + ')'));
+    // Only labels that set this one apart: the deadline and the sort order already show urgency.
     var tags = el('p', 'news-tags');
     if (g.stack) tags.appendChild(tag('tag-stack', 'Your stack'));
     if (g.fresh) tags.appendChild(tag('tag-new', 'New'));
-    if (g.urgent) tags.appendChild(tag('tag-urgent', 'Most urgent tier'));
     if (g.ransomware) tags.appendChild(tag('tag-ransom', 'Used by ransomware'));
     if (tags.childNodes.length) li.appendChild(tags);
     if (g.about) li.appendChild(el('p', 'brief-about', g.about));
