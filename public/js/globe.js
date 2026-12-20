@@ -219,11 +219,12 @@
 
   /* Live readouts */
   var timeEl = document.getElementById('londonTime'), sunEl = document.getElementById('londonSun');
+  var londonFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' }); // made once: building one is slow
   function readouts() {
     var now = new Date();
     sun = subsolar(now);
     var lit = LV[0] * sun[0] + LV[1] * sun[1] + LV[2] * sun[2];
-    if (timeEl) timeEl.textContent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' }).format(now);
+    if (timeEl) timeEl.textContent = londonFmt.format(now);
     if (sunEl) sunEl.textContent = lit > 0.05 ? 'Daylight' : lit > -0.08 ? 'Twilight' : 'Night-time';
   }
   readouts();

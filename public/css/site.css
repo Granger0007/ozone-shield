@@ -1269,6 +1269,16 @@ kbd {
   .checker-tag { display: none; }
 }
 
+/* ---------- Smooth page-to-page navigation ----------
+   Browsers that support cross-document view transitions cross-fade between
+   pages instead of flashing, with the header held still. No script needed;
+   other browsers simply navigate as normal. Off for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; animation-timing-function: ease-out; }
+.site-header { view-transition-name: site-header; }
+
 /* ---------- Accessibility modes ---------- */
 @media (forced-colors: active) {
   .h1-accent > span, .c159-num { color: CanvasText; background: none; }
