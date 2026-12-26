@@ -214,7 +214,7 @@ The first version ran on Netlify until its free credit ran out, which is how it 
 
 ## About me
 
-I'm **Bhargav Baranda**. I hold an MSc in Information Security from Royal Holloway, University of London, CompTIA Security+ and ISC2 Certified in Cybersecurity (CC). OZONE Shield is a personal project that I run on my own, and it's free to use and always will be.
+I'm **Bhargav Baranda**. I hold an MSc in Information Security from Royal Holloway, University of London, and CompTIA Security+. OZONE Shield is a personal project that I run on my own, and it's free to use and always will be.
 
 You can find me on [LinkedIn](https://linkedin.com/in/bhargav-baranda) and [YouTube](https://youtube.com/@Granger-Security), and the rest of my security work is in my [information security portfolio](https://github.com/Granger0007/Bhargav-Baranda-Portfolio).
 
