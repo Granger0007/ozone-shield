@@ -27,6 +27,7 @@
   function safeLink(href) {
     try { var u = new URL(href); return u.protocol === 'https:' ? u.href : null; } catch (e) { return null; }
   }
+  function hostOf(href) { try { return new URL(href).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
   function link(text, href, cls) {
     var u = safeLink(href);
     if (!u) return el('span', cls, text);
@@ -119,16 +120,7 @@
 
   /* ---------- dates ---------- */
   var todayUtc = function () { var n = new Date(); return Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()); };
-  function dueText(due) {
-    var t = Date.parse(due + 'T00:00:00Z');
-    if (isNaN(t)) return '';
-    var d = Math.round((t - todayUtc()) / DAY);
-    if (d < -1) return 'deadline passed ' + (-d) + ' days ago';
-    if (d === -1) return 'deadline was yesterday';
-    if (d === 0) return 'due today';
-    if (d === 1) return 'due tomorrow';
-    return 'due in ' + d + ' days';
-  }
+
   // The nth given weekday (0 = Sunday) of a month, as a UTC midnight time.
   function nthWeekday(y, m, weekday, n) {
     var first = new Date(Date.UTC(y, m, 1)).getUTCDay();
@@ -171,12 +163,14 @@
     var by = {};
     recent.forEach(function (v) {
       var key = (v.vendor + '|' + v.product).toLowerCase();
-      var g = by[key] || (by[key] = { vendor: v.vendor, product: v.product, name: shortName(v.vendor, v.product), cves: [], due: null, added: v.added, urgent: false, ransomware: false, about: v.about || v.name, stack: null, fresh: false });
+      var g = by[key] || (by[key] = { vendor: v.vendor, product: v.product, name: shortName(v.vendor, v.product), cves: [], due: null, added: v.added, urgent: false, ransomware: false, triage: false, fix: null, about: v.about || v.name, stack: null, fresh: false });
       g.cves.push(v.cve);
       if (v.due && (!g.due || v.due < g.due)) g.due = v.due;
       if (v.added > g.added) g.added = v.added;
       if (v.due && Date.parse(v.due) - Date.parse(v.added) <= 3 * DAY) g.urgent = true;
       if (v.ransomware) g.ransomware = true;
+      if (v.triage) g.triage = true;
+      if (!g.fix && v.fix) g.fix = safeLink(v.fix);
       if (isNewDay(v.added)) g.fresh = true;
       g.stack = g.stack || stackHit(v.vendor + ' ' + v.product + ' ' + v.name);
     });
@@ -200,15 +194,24 @@
     var head = el('p', 'brief-head');
     head.appendChild(el('b', null, g.name));
     li.appendChild(head);
-    if (g.due) li.appendChild(el('p', 'brief-due' + (/passed|yesterday|today|tomorrow/.test(dueText(g.due)) ? ' is-soon' : ''), 'US deadline ' + fmtDay.format(new Date(g.due + 'T00:00:00Z')) + ' (' + dueText(g.due).replace(/^due /, '') + ')'));
+    if (g.due) {
+      var dd = Math.round((Date.parse(g.due + 'T00:00:00Z') - todayUtc()) / DAY);
+      var rel = dd < -1 ? 'passed ' + (-dd) + ' days ago' : dd === -1 ? 'passed yesterday' : dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days';
+      li.appendChild(el('p', 'brief-due' + (dd <= 1 ? ' is-soon' : ''), 'US deadline ' + fmtDay.format(new Date(g.due + 'T00:00:00Z')) + ' (' + rel + ')'));
+    }
     // Only labels that set this one apart: the deadline and the sort order already show urgency.
     var tags = el('p', 'news-tags');
     if (g.stack) tags.appendChild(tag('tag-stack', 'Your stack'));
     if (g.fresh) tags.appendChild(tag('tag-new', 'New'));
+    if (g.triage) tags.appendChild(tag('tag-triage', 'Check for compromise'));
     if (g.ransomware) tags.appendChild(tag('tag-ransom', 'Used by ransomware'));
     if (tags.childNodes.length) li.appendChild(tags);
     if (g.about) li.appendChild(el('p', 'brief-about', g.about));
     var cves = el('p', 'brief-cves');
+    if (g.fix) {
+      cves.appendChild(link('Vendor fix (' + hostOf(g.fix) + ')', g.fix, 'brief-fix'));
+      cves.appendChild(document.createTextNode(' · '));
+    }
     g.cves.slice(0, 3).forEach(function (c, i) {
       if (i) cves.appendChild(document.createTextNode(' · '));
       cves.appendChild(link(c, 'https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(c)));
@@ -304,9 +307,10 @@
       var bits = [g.cves.length === 1 ? '1 flaw' : g.cves.length + ' flaws'];
       if (g.due) bits.push('US deadline ' + fmtDay.format(new Date(g.due + 'T00:00:00Z')));
       if (g.urgent) bits.push('3-day tier');
+      if (g.triage) bits.push('check for compromise');
       if (g.ransomware) bits.push('ransomware');
       if (g.stack) bits.push('YOUR STACK');
-      L.push('- ' + [g.vendor, g.product].filter(Boolean).join(' ') + ': ' + bits.join(', ') + '. ' + g.cves.slice(0, 4).join(', ') + (g.cves.length > 4 ? ' +' + (g.cves.length - 4) : ''));
+      L.push('- ' + g.name + ': ' + bits.join(', ') + '. ' + g.cves.slice(0, 4).join(', ') + (g.cves.length > 4 ? ' +' + (g.cves.length - 4) : '') + (g.fix ? ' Fix: ' + g.fix : ''));
     });
     L.push('');
     L.push('OFFICIAL NOTICES: NCSC and CISA, last 3 days');

@@ -1420,8 +1420,11 @@ kbd {
 .brief-about { color: var(--muted); font-size: .88rem; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .brief-cves { font-family: var(--mono); font-size: .76rem; color: var(--muted); overflow-wrap: anywhere; }
 .brief-cves a { color: var(--brand); }
+.brief-cves .brief-fix { font-family: var(--font); font-size: .9rem; font-weight: 700; }
+.brief-cves a:not(.brief-fix) { white-space: nowrap; }
 .brief-meta { color: var(--muted); font-size: .82rem; }
 .tag-ransom { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
+.tag-triage { background: var(--caution-bg); color: var(--caution); border-color: transparent; }
 .tag-stack { background: #1d2a3a; color: #a3d6ff; border-color: #2f4660; }
 .tag-new { background: var(--safe-bg); color: var(--safe); border-color: transparent; }
 

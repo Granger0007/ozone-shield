@@ -353,6 +353,7 @@
       var hit = B.stackHit(v.vendor + ' ' + v.product + ' ' + v.name);
       var li = el('li', 'kev-row' + (hit ? ' is-stack' : ''));
       var what = el('p', 'kev-row-what', [v.vendor, v.product].filter(Boolean).join(' '));
+      if (v.triage) what.appendChild(el('span', 'tag tag-triage', 'Check for compromise'));
       if (v.ransomware) what.appendChild(el('span', 'tag tag-ransom', 'Ransomware'));
       if (hit) what.appendChild(el('span', 'tag tag-stack', 'Your stack'));
       if (B.isNewDay(v.added)) what.appendChild(el('span', 'tag tag-new', 'New'));
@@ -365,6 +366,7 @@
         var dueAt = Date.parse(v.due + 'T00:00:00Z'), days = Math.round((dueAt - today) / 864e5);
         meta.appendChild(el('span', 'kev-row-due' + (days >= 0 && days <= 1 ? ' is-soon' : ''), 'US deadline ' + fmtDM.format(new Date(dueAt)) + (days < 0 ? ' (passed)' : days === 0 ? ' (today)' : days === 1 ? ' (tomorrow)' : '')));
       }
+      if (v.fix && safeLink(v.fix)) meta.appendChild(link('Vendor fix', safeLink(v.fix)));
       meta.appendChild(link('CISA entry', 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=' + encodeURIComponent(v.cve)));
       li.appendChild(meta);
       list.appendChild(li);
@@ -407,15 +409,27 @@
       if (!p.total) ul.appendChild(glanceRow('patch', 'No new flaws under attack this week', 'CISA hasn\'t confirmed any in the last 7 days.', { text: 'the patch list', tab: 'patch' }));
       else {
         var text = 'Confirmed by CISA in the last 7 days.';
-        var soon = p.groups.filter(function (g) { return g.due && Date.parse(g.due + 'T00:00:00Z') >= today; })
-          .sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
-        if (soon.length) {
-          var first = soon.filter(function (g) { return g.due === soon[0].due; }).map(function (g) { return g.name; });
-          var days = Math.round((Date.parse(soon[0].due + 'T00:00:00Z') - today) / 864e5);
-          var urgent = first.slice(0, 2);
-          if (first.length > 2) urgent.push(first.length - 2 + ' more');
-          text = 'Most urgent: ' + listNames(urgent) + ', US deadline ' + (days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days') + '.';
+        var future = function (g) { return g.due && Date.parse(g.due + 'T00:00:00Z') >= today; };
+        var byDue = function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; };
+        var rel = function (due) { var d = Math.round((Date.parse(due + 'T00:00:00Z') - today) / 864e5); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days'; };
+        // Most dangerous first: the entries CISA gave 3 days, even once that deadline has
+        // passed (they're still the riskiest), otherwise whatever is due soonest.
+        var hot = p.groups.filter(function (g) { return g.urgent; }), when = '';
+        if (hot.length) {
+          var passed = hot.filter(function (g) { return !future(g); }), ahead = hot.filter(future).sort(byDue);
+          if (passed.length) { hot = passed; when = passed.length === 1 ? 'past its 3-day US deadline.' : 'all past their 3-day US deadline.'; }
+          else { hot = ahead.filter(function (g) { return g.due === ahead[0].due; }); when = 'US deadline ' + rel(ahead[0].due) + '.'; }
+        } else {
+          var soon = p.groups.filter(future).sort(byDue);
+          if (soon.length) { hot = soon.filter(function (g) { return g.due === soon[0].due; }); when = 'US deadline ' + rel(soon[0].due) + '.'; }
         }
+        if (when) {
+          var names = hot.map(function (g) { return g.name; }), shown = names.slice(0, 2);
+          if (names.length > 2) shown.push(names.length - 2 + ' more');
+          text = 'Most urgent: ' + listNames(shown) + ', ' + when;
+        }
+        var triage = p.groups.filter(function (g) { return g.triage; }).length;
+        if (triage) text += ' ' + (triage === 1 ? '1 needs' : triage + ' need') + ' a check for compromise.';
         var mine = p.groups.filter(function (g) { return g.stack; }).length;
         if (mine) text += ' ' + mine + (mine === 1 ? ' matches' : ' match') + ' your stack.';
         ul.appendChild(glanceRow('patch', plural(p.total, 'flaw', 'flaws') + ' attackers are using', text, { text: 'the patch list', tab: 'patch' }));

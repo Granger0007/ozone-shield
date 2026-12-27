@@ -77,6 +77,22 @@ const clip = (v, max) => {
 };
 const cc = (v) => (typeof v === 'string' && /^[A-Z]{2}$/.test(v) ? v : null);
 const day = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+// The vendor's own advisory, from the KEV "notes" field: CISA lists the vendor's
+// links first, then labelled links to its own directive pages and NVD. Keep the
+// first plain https link that isn't CISA's or NVD's, or nothing.
+const NOT_VENDOR = /(^|\.)(cisa\.gov|nist\.gov)$/;
+export function vendorFix(notes) {
+  if (typeof notes !== 'string') return null;
+  for (const part of notes.split(';')) {
+    const s = part.trim();
+    if (!/^https:\/\/\S+$/.test(s) || s.length > 300) continue; // labelled entries ("BOD 26-04: https://…") start with words
+    let u;
+    try { u = new URL(s); } catch { continue; }
+    if (u.protocol !== 'https:' || u.username || u.password || u.port || NOT_VENDOR.test(u.hostname)) continue;
+    return u.href;
+  }
+  return null;
+}
 const pct = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n * 100) / 100 : null; };
 const isoTime = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?Z$/.test(v) && !isNaN(Date.parse(v)) ? v : null);
 const word = (v) => (typeof v === 'string' && /^[A-Z][A-Z_]{1,39}$/.test(v) ? v : null);
@@ -187,6 +203,10 @@ export function kevFromText(src) {
     due: day(v.dueDate),
     about: clip(v.shortDescription, 240),
     ransomware: v.knownRansomwareCampaignUse === 'Known',
+    // CISA marks the most dangerous entries for forensic triage under BOD 26-04:
+    // check for signs of compromise, not only patch.
+    triage: v.forensicTriage === 'Yes',
+    fix: vendorFix(v.notes),
   })).filter((v) => v.cve && v.added);
   const count = Number(head(/"count":\s*(\d{1,6})/));
   return {

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import worker, { kevObjects, kevFromText, radarFrom, outagesFrom, refresh, _resetMemo } from '../index.js';
+import worker, { kevObjects, kevFromText, vendorFix, radarFrom, outagesFrom, refresh, _resetMemo } from '../index.js';
 
 // The first 48 KB of the real CISA KEV file (catalogue 2026.11.20), cut mid-entry.
 const head = readFileSync(new URL('./kev-head.json', import.meta.url), 'utf8');
@@ -25,6 +25,26 @@ test('reads the newest KEV entries from a cut-off file', () => {
   assert.match(long.about, /[A-Za-z0-9)]…$/);
   assert.ok(!/\s…$/.test(long.about));
   assert.ok(kev.latest.every((v) => v.due === null || /^\d{4}-\d{2}-\d{2}$/.test(v.due)));
+});
+
+test('keeps the vendor fix link and the forensic triage flag', () => {
+  const kev = kevFromText(head);
+  // Apache Roller: the vendor link comes first in the notes, before CISA's and NVD's.
+  assert.equal(kev.latest[0].fix, 'https://lists.apache.org/thread/cc0jck13nb9vvcmzxzwotr6n16mx28z9');
+  assert.equal(typeof kev.latest[0].triage, 'boolean');
+  assert.ok(kev.latest.some((v) => v.triage), 'the fixture has triage entries');
+  assert.ok(kev.latest.every((v) => v.fix === null || (v.fix.startsWith('https://') && !/cisa\.gov|nist\.gov/.test(v.fix))));
+});
+
+test('vendorFix only passes a plain https vendor link', () => {
+  assert.equal(vendorFix('https://vendor.example/adv/1 ; BOD 26-04: https://www.cisa.gov/x ; https://nvd.nist.gov/vuln/detail/CVE-2026-1'), 'https://vendor.example/adv/1');
+  assert.equal(vendorFix('BOD 26-04: https://www.cisa.gov/x ; https://nvd.nist.gov/vuln/detail/CVE-2026-1'), null);
+  assert.equal(vendorFix('https://www.cisa.gov/news ; https://vendor.example/a'), 'https://vendor.example/a');
+  assert.equal(vendorFix('javascript:alert(1) ; http://vendor.example/a ; https://user:pw@vendor.example/ ; https://vendor.example:8443/'), null);
+  assert.equal(vendorFix('https://vendor.example/a b'), null);
+  assert.equal(vendorFix('https://' + 'a'.repeat(400) + '.example/'), null);
+  assert.equal(vendorFix(undefined), null);
+  assert.equal(vendorFix(''), null);
 });
 
 test('a malformed KEV deadline is dropped, not passed on', () => {
