@@ -241,6 +241,8 @@
         <details class="tw-fold">
           <summary>How the patch list works</summary>
           <p>It lists entries CISA added to its Known Exploited Vulnerabilities catalogue in the last 7 days, grouped by vendor and product. Under Binding Operational Directive 26-04, US federal agencies get 3 days to fix exploited flaws that give an attacker total control of a system, and 14 days for most others, so the deadline is a good sign of how dangerous CISA thinks a flaw is. It's a US rule, but the flaws are being used against everyone.</p>
+          <p><b>Check for compromise</b> means CISA has marked the entry for forensic triage under the same directive. For those, patching isn't enough: look for signs the flaw was already used against you, and save evidence such as logs, running processes and network connections before you patch, because patching can wipe it.</p>
+          <p><b>Vendor fix</b> links to the vendor's own advisory, taken from the notes in CISA's entry. Read it before you patch: some fixes need extra steps.</p>
           <p><b>Your stack</b> matches whole words in vendor names, product names and headlines. It lives in your browser's storage on this device and is never sent anywhere.</p>
           <p><b>Coming up</b>: Microsoft releases security updates on the second Tuesday of each month at 10:00 Pacific time, SAP holds its Security Patch Day the same day, and Oracle's Critical Patch Updates come out on the third Tuesday of January, April, July and October.</p>
         </details>
